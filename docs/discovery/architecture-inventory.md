@@ -157,7 +157,7 @@ Declared in `pyproject.toml`. Three are declared but never imported:
 | `LANGUAGE_CODE` | `en-us` | — | `remedial/settings/base.py:132` |
 | Institution identity | Not configurable; no settings block | Part 11 requires configuration where institution-specific | `remedial/settings/base.py:38`-`:167` |
 | Secrets | `.env` via `django-environ`, `.gitignore`d | Part 12.4 | `.gitignore:7`, `remedial/settings/production.py:8` |
-| Leaked credential | Gmail app password in a comment, committed | Part 12.4 | `remedial/settings/development.py:20` → `SEC-03` |
+| Leaked credential | Gmail app password in a comment; removed in `ef8f1ad`, revoked 2026-12-02 | Part 12.4 | `remedial/settings/development.py:20` (as measured) → `SEC-03` |
 
 `TIME_ZONE` at UTC is the only one of these with an immediate correctness impact: every `date.today()`, `timezone.now().date()`, and report cut-off shifts up to 8 hours relative to Asia/Manila, so a payment posted after 16:00 PHT can land on the previous Philippine banking date. Recorded as `SEC-11`.
 
@@ -180,7 +180,7 @@ Declared in `pyproject.toml`. Three are declared but never imported:
 |---|---|
 | Unguarded views and CSRF-exempt write endpoints | `security-findings.md` `SEC-01`, `SEC-02`, `SEC-04` |
 | Debug routes and toolbar in production | `security-findings.md` `SEC-05` |
-| Leaked Gmail app password | `security-findings.md` `SEC-03` |
+| Leaked Gmail app password | `security-findings.md` `SEC-03` (closed 2026-12-02) |
 | UTC timezone | `security-findings.md` `SEC-11` |
 | Duplicate alert-API routes | `security-findings.md` `SEC-13` |
 | Unused broker/DRF/extension deps | `security-findings.md` `SEC-14` |

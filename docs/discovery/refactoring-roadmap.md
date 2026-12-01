@@ -32,7 +32,9 @@ No change in this roadmap may start until every change listed in its **Depends o
 
 ## 1. `phase-1-security-hardening`
 
-**Phase:** 1 · **Closes:** SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-11, SEC-14, SEC-15, SEC-16, SEC-17, SEC-18, SEC-19, SEC-20, SEC-23, SEC-24 · **Depends on:** —
+**Phase:** 1 · **Closes:** SEC-01, SEC-02, SEC-04, SEC-05, SEC-06, SEC-11, SEC-14, SEC-15, SEC-16, SEC-17, SEC-18, SEC-19, SEC-20, SEC-23, SEC-24 · **Depends on:** —
+
+> SEC-03 was closed out-of-band on 2026-12-02: the credential was removed from source in `ef8f1ad` and the app password was revoked by the owner. This change no longer carries it.
 
 **Problem statement.** Anonymous visitors can read the full loan portfolio, NPL reports, and compromise data (SEC-01, SEC-02); anyone can self-register as an Account Officer (SEC-16); a header-forgotten endpoint fabricates paid installments (SEC-04); and deleting one borrower erases the entire recovery history (SEC-06).
 
@@ -47,7 +49,7 @@ No change in this roadmap may start until every change listed in its **Depends o
 - `compromise_agreement/views.py`, `compromise_agreement/forms.py`, `compromise_agreement/urls.py`, `compromise_agreement/models.py`
 - `reporting/views.py`, `users/` (signup policy), `Makefile`, `pyproject.toml`, `.gitignore`, `AGENTS.md`, `docs/DEMO-USER-MANUAL.md`, `docs/TECHNICAL-MANUAL.md`
 
-**Proposed technical solution.** Introduce a `LoginRequiredMiddleware` or a uniform decorator applied per view with an explicit allowlist for `/accounts/*`; disable allauth signup and replace with admin invitation or allauth's admin-managed flow. Delete `test_exempt_hx` and the route. Make `amount_paid`, `payment_date`, `status` non-editable and derived. Move debug routes behind `if settings.DEBUG`. Set `TIME_ZONE = "Asia/Manila"`. Change `on_delete` to `PROTECT` for the 19 CASCADE relations listed in `data-model-assessment.md` §2, keeping child-of-aggregate cascades where the parent is not historical (for example `AlertLog`). Add `ruff` to `make audit`. Rotate the leaked app password externally.
+**Proposed technical solution.** Introduce a `LoginRequiredMiddleware` or a uniform decorator applied per view with an explicit allowlist for `/accounts/*`; disable allauth signup and replace with admin invitation or allauth's admin-managed flow. Delete `test_exempt_hx` and the route. Make `amount_paid`, `payment_date`, `status` non-editable and derived. Move debug routes behind `if settings.DEBUG`. Set `TIME_ZONE = "Asia/Manila"`. Change `on_delete` to `PROTECT` for the 19 CASCADE relations listed in `data-model-assessment.md` §2, keeping child-of-aggregate cascades where the parent is not historical (for example `AlertLog`). Add `ruff` to `make audit`. The leaked app password was removed and revoked on 2026-12-02 (SEC-03, closed out-of-band).
 
 **Data migration implications.** One migration changing `on_delete` only (no data movement). The `Alert.EntityType` value fix needs a data migration if rows contain the typo. `TIME_ZONE` change does not rewrite stored UTC timestamps; report cut-offs shift by design. No destructive migration; rollback is a reverse migration, safe because `on_delete` is not data.
 
@@ -247,13 +249,14 @@ Every register entry is assigned exactly one closing change:
 
 | Change | SEC ids |
 |---|---|
-| `phase-1-security-hardening` | 01, 02, 03, 04, 05, 06, 11, 14, 15, 16, 17, 18, 19, 20, 23, 24 |
+| `phase-1-security-hardening` | 01, 02, 04, 05, 06, 11, 14, 15, 16, 17, 18, 19, 20, 23, 24 |
 | `data-integrity-constraints-and-snapshots` | 07, 09 |
 | `payment-transaction-foundation` | 10, 21 |
 | `object-level-authorization-and-maker-checker` | 08, 12, 13 |
 | `business-logic-service-extraction` | 22 |
 | `reporting-kpi-standardization` | 25 |
 | `institution-configuration-and-connector-abstraction` | — (no open register entry) |
+| *closed out-of-band* | 03 (removed in `ef8f1ad`, password revoked 2026-12-02) |
 
 ---
 
