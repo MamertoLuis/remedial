@@ -20,7 +20,7 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 |---|---|---|---|---|
 | SEC-01 | CRITICAL | All six management report views are unauthenticated | 7.1, 7.5 | `phase-1-security-hardening` |
 | SEC-02 | CRITICAL | Account list, portfolio summary, collection list, and compromise list/detail are unauthenticated | 7.1, 7.5 | `phase-1-security-hardening` |
-| SEC-03 | CRITICAL | Live Gmail app password committed in source and present in git history | 12.4, 13 Phase 1.9 | `phase-1-security-hardening` |
+| SEC-03 | CRITICAL | Live Gmail app password committed in source; removed from the working tree, still in history until rotated | 12.4, 13 Phase 1.9 | `phase-1-security-hardening` |
 | SEC-04 | CRITICAL | `mark_installment_paid` fabricates payments and bypasses auth/CSRF on `HX-Request` | 5.4, 7.5 | `phase-1-security-hardening` |
 | SEC-05 | HIGH | Debug toolbar and `__debug__/`/`debug-meta/` routes active in production | 7.1, 12.4, 13 Phase 1.7 | `phase-1-security-hardening` |
 | SEC-06 | HIGH | `CASCADE` on 19 relations destroys recovery history on parent delete | 6.1 | `phase-1-security-hardening` |
@@ -84,11 +84,15 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Severity:** CRITICAL · **Instruction:** 12.4 ("Never store secrets or credentials in source code") · **Fix:** `phase-1-security-hardening` (rotate externally)
 
-**Evidence:** `remedial/settings/development.py:20` → `# EMAIL_HOST_PASSWORD = 'sckglyikfghbulqe'`, present in `HEAD` (verified with `git grep -n "sckglyikfghbulqe" HEAD`). The accompanying user is a personal Gmail address at `:19`.
+**Evidence:** `remedial/settings/development.py:20` → `# EMAIL_HOST_PASSWORD = 'sckglyikfghbulqe'`, present in `HEAD` at snapshot time (verified with `git grep -n "sckglyikfghbulqe" HEAD`). The accompanying user is a personal Gmail address at `:19`. Introduced in commit `d758ff1`.
 
 **Impact:** The credential is a Google app password. It is committed, so it is in history and in every clone. Commenting the line out does not remediate it. The account owner must revoke the app password regardless of what this repository does next.
 
-**Fix note:** deleting the line is a code change; rotation is an owner action that no change in this roadmap can perform. The register stays open until rotation is confirmed.
+**Remediation state (2026-12-02):** the commented block was removed from the working tree in `ef8f1ad` (`fix(security): remove leaked email app password from settings`), replaced with guidance to source credentials from the environment. `grep -rn "sckglyikfghbulqe" --include=*.py .` now returns nothing. The value remains reachable in history via `git log -S` and in every existing clone. Status: **OPEN** until rotation is confirmed, and until history is either purged or accepted as compromised-but-revoked.
+
+**Rotation (owner action, cannot be performed by a change):** revoke the app password in the Google Account security settings, then confirm no mail flow depends on it. Revocation alone makes the historical value inert; history rewriting is only needed if the value must not be readable at all.
+
+**History purge (separate, destructive decision):** rewriting history with `git filter-repo` would change every subsequent SHA on `main`, invalidate all clones, and break open PRs. It requires explicit approval under instruction 15.18 and should only follow confirmed rotation.
 
 ---
 
