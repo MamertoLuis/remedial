@@ -9,14 +9,8 @@ DEBUG = True
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "noreply@localhost"
 
-# You can override other settings here for development
-# For example, using a different database, email backend, etc.
-# EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-# EMAIL_HOST = 'smtp.gmail.com'
-# EMAIL_PORT = 587
-# EMAIL_USE_TLS = True
-# EMAIL_HOST_USER = 'marty.manguerra@gmail.com'
-# EMAIL_HOST_PASSWORD = 'sckglyikfghbulqe'
+# You can override other settings here for development, for example a real
+# SMTP backend. Never put credentials in this file: read them from the
+# environment (see .env.example) so they stay out of version control.
 
 ACCOUNT_ADAPTER = "account_master.adapter.CustomAccountAdapter"
