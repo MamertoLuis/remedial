@@ -9,15 +9,19 @@ No change in this roadmap may start until every change listed in its **Depends o
 ## Ordering
 
 ```
-  [1] phase-1-security-hardening
+  [1a] phase-1a-security-access
         |
-        +--> [2] data-integrity-constraints-and-snapshots
+        +--> [1b] phase-1b-operational-hardening
         |         |
-        |         v
-        |    [3] payment-transaction-foundation
-        |         |
-        |         +--> [6] reporting-kpi-standardization
-        |         |
+        |         +--> [2] data-integrity-constraints-and-snapshots
+        |                   |
+        |                   v
+        |              [3] payment-transaction-foundation
+        |                   |
+        |                   +--> [6] reporting-kpi-standardization
+        |                   |
+        |                   +--> [5] business-logic-service-extraction
+        |
         +--> [4] object-level-authorization-and-maker-checker
                   |
                   +--> [5] business-logic-service-extraction
@@ -26,48 +30,69 @@ No change in this roadmap may start until every change listed in its **Depends o
                        [7] institution-configuration-and-connector-abstraction
 ```
 
-[4] may run in parallel with [2]+[3] once [1] is archived. [5] needs [3] (payment service to extract around) and [4] (scoping hooks in services). [6] needs [3] because recovery and collection-efficiency metrics require payment transactions. [7] is last because it touches every layer that [1]-[6] reshape.
+`[1a]` and `[1b]` are the two halves of Phase 1: `[1a]` closes the access plane with no schema redesign, `[1b]` carries the migrations and settings surgery. `[1b]` needs `[1a]`. `[2]` needs `[1b]` because the retention and `on_delete` work reshapes the same models. `[4]` needs only `[1a]`. `[5]` needs `[3]` and `[4]`. `[6]` needs `[3]` because recovery and collection-efficiency metrics require payment transactions. `[7]` is last because it touches every layer `[1a]`-`[6]` reshape.
 
 ---
 
-## 1. `phase-1-security-hardening`
+## 1a. `phase-1a-security-access`
 
-**Phase:** 1 · **Closes:** SEC-01, SEC-02, SEC-04, SEC-05, SEC-06, SEC-11, SEC-14, SEC-15, SEC-16, SEC-17, SEC-18, SEC-19, SEC-20, SEC-23, SEC-24 · **Depends on:** —
+**Phase:** 1 · **Closes:** SEC-01, SEC-02, SEC-04, SEC-14, SEC-15, SEC-16, SEC-17, SEC-18 · **Depends on:** —
 
-> SEC-03 was closed out-of-band on 2026-12-02: the credential was removed from source in `ef8f1ad` and the app password was revoked by the owner. This change no longer carries it.
+**Problem statement.** Anonymous visitors can read the full loan portfolio, NPL reports, and compromise data (SEC-01, SEC-02); anyone can self-register as an Account Officer (SEC-16); a header-forgotten endpoint fabricates paid installments (SEC-04); and the ECL provisioning endpoint accepts anonymous, CSRF-exempt writes (SEC-14).
 
-**Problem statement.** Anonymous visitors can read the full loan portfolio, NPL reports, and compromise data (SEC-01, SEC-02); anyone can self-register as an Account Officer (SEC-16); a header-forgotten endpoint fabricates paid installments (SEC-04); and deleting one borrower erases the entire recovery history (SEC-06).
+**Business justification.** Instructions Part 13 forbids production deployment before Phase 1 security passes, and these are the defects that need no schema redesign. Splitting them from the migration work lets the access plane be reviewed and shipped first.
 
-**Business justification.** Instructions Part 13 forbids production deployment before Phase 1 security passes. Every other change would be built on an access control model that does not yet exist.
+**Scope.** Global authentication with an explicit public allowlist; signup closure and administrator provisioning; removal of `mark_installment_paid` and the `HX-Request` bypass; non-editable installment financial fields; authenticated, CSRF-protected ECL endpoint; duplicate alert routes; `Alert.EntityType` typo. Not in scope: retention, debug surfaces, timezone, dependencies, lint (all `1b`); object-level authorization (change 4); payment modelling (change 3).
 
-**Scope.** Authentication on all data routes; signup closure; removal of `mark_installment_paid` and the `HX-Request` bypass; removal of the installment financial form fields; removal of debug routes and toolbar from production; `PROTECT` on historical relations; `Asia/Manila`; CSRF and auth on the ECL endpoint; duplicate-route and typo fixes; dependency pruning; lint gate; governance-doc correction; dev-command gating. Not in scope: object-level authorization (change 4), payment modelling (change 3), referential redesign beyond `on_delete`.
+**Affected applications and files.** `remedial/settings/base.py`, `remedial/urls.py`, `account_master/adapter.py`, `account_master/{urls.py,models.py}`, `account_master/views/account.py`, `account_master/management/commands/seed_demo.py`, `compromise_agreement/{views.py,forms.py,urls.py}`, templates, `docs/DEMO-USER-MANUAL.md`, `docs/TECHNICAL-MANUAL.md`.
 
-**Affected applications and files.**
+**Proposed technical solution.** `LoginRequiredMiddleware` plus `@login_not_required` on allauth routes, admin login, and static; `is_open_for_signup` returning `False`; an explicit role at provisioning; delete the paid view/decorator/route; exclude financial fields from the installment form; `@login_required` + `@require_POST` on the ECL endpoint; one route per bulk alert action; data migration for the enum typo.
 
-- `remedial/urls.py`, `remedial/settings/base.py`, `remedial/settings/production.py`, `remedial/settings/development.py`
-- `account_master/urls.py`, `account_master/views/*.py`, `account_master/models.py`, `account_master/decorators.py`, `account_master/management/commands/*`
-- `compromise_agreement/views.py`, `compromise_agreement/forms.py`, `compromise_agreement/urls.py`, `compromise_agreement/models.py`
-- `reporting/views.py`, `users/` (signup policy), `Makefile`, `pyproject.toml`, `.gitignore`, `AGENTS.md`, `docs/DEMO-USER-MANUAL.md`, `docs/TECHNICAL-MANUAL.md`
+**Data migration implications.** One `AlterField` plus one data migration normalizing stored `entity_type` values; both reversible, no rows deleted. No table changes.
 
-**Proposed technical solution.** Introduce a `LoginRequiredMiddleware` or a uniform decorator applied per view with an explicit allowlist for `/accounts/*`; disable allauth signup and replace with admin invitation or allauth's admin-managed flow. Delete `test_exempt_hx` and the route. Make `amount_paid`, `payment_date`, `status` non-editable and derived. Move debug routes behind `if settings.DEBUG`. Set `TIME_ZONE = "Asia/Manila"`. Change `on_delete` to `PROTECT` for the 19 CASCADE relations listed in `data-model-assessment.md` §2, keeping child-of-aggregate cascades where the parent is not historical (for example `AlertLog`). Add `ruff` to `make audit`. The leaked app password was removed and revoked on 2026-12-02 (SEC-03, closed out-of-band).
+**Security implications.** Closes the two CRITICAL access clusters and four further entries. Residual: any authenticated user with a role still sees all accounts until change 4 adds scoping.
 
-**Data migration implications.** One migration changing `on_delete` only (no data movement). The `Alert.EntityType` value fix needs a data migration if rows contain the typo. `TIME_ZONE` change does not rewrite stored UTC timestamps; report cut-offs shift by design. No destructive migration; rollback is a reverse migration, safe because `on_delete` is not data.
+**Testing requirements.** Anonymous access to every data route returns redirect/403; forged `HX-Request` POST does nothing; CSRF-less POST to the ECL endpoint returns 403; registration route creates no user; role-less user is refused; form POST of `amount_paid` is ignored; `reverse()` for each bulk alert route.
 
-**Security implications.** This is the security change. Positive: closes 4 CRITICAL and 6 HIGH entries. Residual risk: object-level scoping still absent (SEC-08), so any authenticated user with a role still sees all accounts — mitigations are role minimization and signup closure, and change 4 follows immediately.
+**Acceptance criteria.** `make audit` green; `grep -rn "test_exempt_hx\|mark_installment_paid" .` returns no source hits; `/reports/` requires login; every bulk alert name resolves; eight register entries revalidate closed.
 
-**Testing requirements.** Per Part 14: anonymous access to every route returns 302/403; board member cannot mutate; forged `HX-Request` POST returns 404; `ProtectedError` on borrower/strategy delete; `IntegrityError` not applicable here; signup route returns 404/redirect; production settings expose no `__debug__` or `debug-meta`; `reverse()` for each formerly duplicated alert route; timezone test at 17:00 PHT.
+**Dependencies.** None. Must archive before `[1b]`.
 
-**Acceptance criteria.** `make audit` green; zero CRITICAL entries revalidate as closed; `grep -rn "csrf_exempt" --include=*.py .` returns only intentional, authenticated, documented cases; deleting a borrower with history fails; `/reports/` requires login.
+**Risks and rollback.** Risk: global middleware locks out admin login or static assets. Mitigation: explicit allowlist and a reachability test for each. Rollback: revert the middleware and adapter together; reverse the two migrations.
 
-**Dependencies.** None. Must archive before any other change starts.
+---
 
-**Risks and rollback.** Risk: `PROTECT` breaks existing delete flows and tests. Mitigation: replace hard delete with archival in the same change and update `delete_borrower` to a no-op/archive action. Rollback: revert the migration and the view decorators together; no data loss is possible because the change removes destructive paths.
+## 1b. `phase-1b-operational-hardening`
+
+**Phase:** 1 · **Closes:** SEC-05, SEC-06, SEC-11, SEC-19, SEC-20, SEC-23, SEC-24 · **Depends on:** 1a
+
+**Problem statement.** Debug routes and the toolbar are wired into production settings (SEC-05); deleting one borrower cascades away the entire recovery history (SEC-06); banking dates are derived from UTC (SEC-11); and unused broker/API dependencies, ungated sample-data commands, no lint gate, and a stale governance document round out the hygiene entries (SEC-19, SEC-20, SEC-23, SEC-24).
+
+**Business justification.** Part 13 Phase 1 items 7-10 and Part 6.1. Retention is what makes the audit trail meaningful, and the debug plane in production is a standing information-disclosure risk.
+
+**Scope.** Debug surfaces DEBUG-only and explicitly excluded from production; `PROTECT` on 16 recovery-plane relations with archival for borrowers and loans; `Asia/Manila`; dependency pruning; `ruff` in `make audit`; development commands moved out of discovery; `AGENTS.md` aligned. Not in scope: schema beyond `on_delete` and `archived_at`; the constraints and snapshot-uniqueness work (change 2).
+
+**Affected applications and files.** `remedial/{urls.py,settings/base.py,settings/production.py}`, `account_master/{models.py,urls.py,views/borrower.py,views/debug.py,management/}`, `Makefile`, `pyproject.toml`, `AGENTS.md`, `docs/TECHNICAL-MANUAL.md`.
+
+**Proposed technical solution.** `if settings.DEBUG` around `__debug__`, delete `debug-meta`, explicit exclusion from production `INSTALLED_APPS`/`MIDDLEWARE`; `PROTECT` on the recovery plane with `CASCADE` retained on three operational relations; nullable `archived_at` with a default manager excluding archived rows and `delete_borrower` becoming archival; `TIME_ZONE = "Asia/Manila"` with no timestamp rewrite; remove three unused dependencies; add `ruff` (`F`, `E9`) to the gate; move dev commands to a non-discovered package.
+
+**Data migration implications.** One migration changing `on_delete` (no data movement) and one additive `archived_at` migration (nullable). The timezone change rewrites no timestamps. Rollback is a reverse migration pair; no data is lost by the change itself.
+
+**Security implications.** Closes the debug-plane disclosure and makes historical loss impossible at the database level. Archival changes list contents, which is the intended effect.
+
+**Testing requirements.** Production settings resolve neither debug route and contain no debug middleware; `ProtectedError` on borrower/account/strategy delete; archival hides from active lists while history stays readable; frozen-time test at 17:00 PHT; `manage.py help` omits dev commands; a deliberately undefined name fails the gate.
+
+**Acceptance criteria.** `make audit` green including lint; deleting a borrower with history fails; archived borrower disappears from active lists but remains readable; the seven register entries revalidate closed; `uv tree` has no broker stack.
+
+**Dependencies.** `[1a]` archived first, because both edit `remedial/urls.py` and `account_master/urls.py` and the review surfaces should not overlap.
+
+**Risks and rollback.** Risk: `PROTECT` breaks fixtures and delete flows. Mitigation: archive instead of delete, update fixtures, keep the gating tests as the detector. Rollback: reverse the migrations and settings together; destructive deletes return only on revert.
 
 ---
 
 ## 2. `data-integrity-constraints-and-snapshots`
 
-**Phase:** 2 · **Closes:** SEC-07, SEC-09 · **Depends on:** 1
+**Phase:** 2 · **Closes:** SEC-07, SEC-09 · **Depends on:** 1b
 
 **Problem statement.** No database-level constraint exists for balances, DPD, dates, or classification (SEC-09), and the snapshot uniqueness rules prevent valid `EVENT` and `MONTH_END` rows on the same date (SEC-07), making historical accuracy unenforceable.
 
@@ -95,7 +120,7 @@ No change in this roadmap may start until every change listed in its **Depends o
 
 ## 3. `payment-transaction-foundation`
 
-**Phase:** 2 · **Closes:** SEC-10, SEC-21 · **Depends on:** 1, 2
+**Phase:** 2 · **Closes:** SEC-10, SEC-21 · **Depends on:** 1b, 2
 
 **Problem statement.** The system has no `PaymentTransaction` and no persisted import batch (SEC-10), so Part 5's monitoring model — scheduled, imported, applied, remaining — cannot exist. The CSV exposure importer also requires a live iAccs database (SEC-21), which breaks the standard edition.
 
@@ -123,7 +148,7 @@ No change in this roadmap may start until every change listed in its **Depends o
 
 ## 4. `object-level-authorization-and-maker-checker`
 
-**Phase:** 3 (satisfies Phase 1 item 5) · **Closes:** SEC-08, SEC-12, SEC-13 · **Depends on:** 1
+**Phase:** 3 (satisfies Phase 1 item 5) · **Closes:** SEC-08, SEC-12, SEC-13 · **Depends on:** 1a
 
 **Problem statement.** Authorization checks only `user.role`; no view, service, or queryset scopes data to the signed-in officer (SEC-08). `account_officer_id` is free text, no org unit exists, audit authorship is erased on user delete (SEC-12), and maker-checker covers only strategy actions (SEC-13).
 
@@ -249,14 +274,15 @@ Every register entry is assigned exactly one closing change:
 
 | Change | SEC ids |
 |---|---|
-| `phase-1-security-hardening` | 01, 02, 04, 05, 06, 11, 14, 15, 16, 17, 18, 19, 20, 23, 24 |
+| `phase-1a-security-access` | 01, 02, 04, 14, 15, 16, 17, 18 |
+| `phase-1b-operational-hardening` | 05, 06, 11, 19, 20, 23, 24 |
 | `data-integrity-constraints-and-snapshots` | 07, 09 |
 | `payment-transaction-foundation` | 10, 21 |
 | `object-level-authorization-and-maker-checker` | 08, 12, 13 |
 | `business-logic-service-extraction` | 22 |
 | `reporting-kpi-standardization` | 25 |
 | `institution-configuration-and-connector-abstraction` | — (no open register entry) |
-| *closed out-of-band* | 03 (removed in `ef8f1ad`, password revoked 2026-12-02) |
+| *closed out-of-band* | SEC-03 (removed in `ef8f1ad`, revoked 2026-12-02) |
 
 ---
 

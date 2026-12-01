@@ -18,37 +18,37 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 
 | ID | Sev | Finding | Instruction | Fix change |
 |---|---|---|---|---|
-| SEC-01 | CRITICAL | All six management report views are unauthenticated | 7.1, 7.5 | `phase-1-security-hardening` |
-| SEC-02 | CRITICAL | Account list, portfolio summary, collection list, and compromise list/detail are unauthenticated | 7.1, 7.5 | `phase-1-security-hardening` |
+| SEC-01 | CRITICAL | All six management report views are unauthenticated | 7.1, 7.5 | `phase-1a-security-access` |
+| SEC-02 | CRITICAL | Account list, portfolio summary, collection list, and compromise list/detail are unauthenticated | 7.1, 7.5 | `phase-1a-security-access` |
 | SEC-03 | CRITICAL | Live Gmail app password committed in source; removed in `ef8f1ad`, app password revoked by owner on 2026-12-02, value left in history as inert | 12.4, 13 Phase 1.9 | CLOSED |
-| SEC-04 | CRITICAL | `mark_installment_paid` fabricates payments and bypasses auth/CSRF on `HX-Request` | 5.4, 7.5 | `phase-1-security-hardening` |
-| SEC-05 | HIGH | Debug toolbar and `__debug__/`/`debug-meta/` routes active in production | 7.1, 12.4, 13 Phase 1.7 | `phase-1-security-hardening` |
-| SEC-06 | HIGH | `CASCADE` on 19 relations destroys recovery history on parent delete | 6.1 | `phase-1-security-hardening` |
+| SEC-04 | CRITICAL | `mark_installment_paid` fabricates payments and bypasses auth/CSRF on `HX-Request` | 5.4, 7.5 | `phase-1a-security-access` |
+| SEC-05 | HIGH | Debug toolbar and `__debug__/`/`debug-meta/` routes active in production | 7.1, 12.4, 13 Phase 1.7 | `phase-1b-operational-hardening` |
+| SEC-06 | HIGH | `CASCADE` on 19 relations destroys recovery history on parent delete | 6.1 | `phase-1b-operational-hardening` |
 | SEC-07 | HIGH | Snapshot uniqueness ignores `snapshot_type`, blocking valid same-date snapshots | 6.2 | `data-integrity-constraints-and-snapshots` |
 | SEC-08 | HIGH | Authorization is role-only; no object-level or org-unit scoping exists | 7.2, 7.5 | `object-level-authorization-and-maker-checker` |
 | SEC-09 | HIGH | No database or field constraints for balances, dates, or DPD | 6.3, 13 Phase 2 | `data-integrity-constraints-and-snapshots` |
 | SEC-10 | HIGH | No `PaymentTransaction` or `ImportBatch` entity; import audit is in-memory only | 4.3, 5.2, 5.3 | `payment-transaction-foundation` |
-| SEC-11 | HIGH | `TIME_ZONE = "UTC"` instead of `Asia/Manila` shifts banking dates and cut-offs | 12.4 | `phase-1-security-hardening` |
+| SEC-11 | HIGH | `TIME_ZONE = "UTC"` instead of `Asia/Manila` shifts banking dates and cut-offs | 12.4 | `phase-1b-operational-hardening` |
 | SEC-12 | MEDIUM | `created_by`/`updated_by` are `SET_NULL`, so deleting a user erases authorship | 6.1, 14 | `object-level-authorization-and-maker-checker` |
 | SEC-13 | MEDIUM | Maker-checker exists only for strategy actions; no generic approval, no self-approval guard | 7.4 | `object-level-authorization-and-maker-checker` |
-| SEC-14 | MEDIUM | `generate_ecl_provision` is `@csrf_exempt` and unauthenticated | 7.5, 13 Phase 1.2 | `phase-1-security-hardening` |
-| SEC-15 | MEDIUM | Installment `amount_paid`, `payment_date`, and `status` are user-editable form fields | 5.4, 13 Phase 1.4 | `phase-1-security-hardening` |
-| SEC-16 | CRITICAL | Self-service signup is open and grants the `ACCOUNT_OFFICER` role by default | 7.1, 7.2, 7.3 | `phase-1-security-hardening` |
-| SEC-17 | LOW | Three alert API paths are registered twice, making bulk actions unreachable | 7.5 | `phase-1-security-hardening` |
-| SEC-18 | LOW | `Alert.EntityType.REMEDIAl_STRATEGY` has a lowercase `l` | 12.x | `phase-1-security-hardening` |
-| SEC-19 | LOW | `celery`, `djangorestframework`, and `django-extensions` are declared but never imported | 12.3 | `phase-1-security-hardening` |
-| SEC-20 | LOW | `make audit` has no lint or format gate | 14 | `phase-1-security-hardening` |
+| SEC-14 | MEDIUM | `generate_ecl_provision` is `@csrf_exempt` and unauthenticated | 7.5, 13 Phase 1.2 | `phase-1a-security-access` |
+| SEC-15 | MEDIUM | Installment `amount_paid`, `payment_date`, and `status` are user-editable form fields | 5.4, 13 Phase 1.4 | `phase-1a-security-access` |
+| SEC-16 | CRITICAL | Self-service signup is open and grants the `ACCOUNT_OFFICER` role by default | 7.1, 7.2, 7.3 | `phase-1a-security-access` |
+| SEC-17 | LOW | Three alert API paths are registered twice, making bulk actions unreachable | 7.5 | `phase-1a-security-access` |
+| SEC-18 | LOW | `Alert.EntityType.REMEDIAl_STRATEGY` has a lowercase `l` | 12.x | `phase-1a-security-access` |
+| SEC-19 | LOW | `celery`, `djangorestframework`, and `django-extensions` are declared but never imported | 12.3 | `phase-1b-operational-hardening` |
+| SEC-20 | LOW | `make audit` has no lint or format gate | 14 | `phase-1b-operational-hardening` |
 | SEC-21 | HIGH | CSV exposure import hard-requires a live iAccs connection to compute DPD | 4.1, 4.4 | `payment-transaction-foundation` |
 | SEC-22 | LOW | `account_master/services.py` is a 286-line duplicate permanently shadowed by `services/` | 12.2 | `business-logic-service-extraction` |
-| SEC-23 | LOW | `AGENTS.md` mandates a `.specs/` SDD framework, `.agents/skills/`, and `make sync` that do not exist here | 15 | `phase-1-security-hardening` |
-| SEC-24 | LOW | Dev-only management commands and sample CSVs ship in application code | 12.4 | `phase-1-security-hardening` |
+| SEC-23 | LOW | `AGENTS.md` mandates a `.specs/` SDD framework, `.agents/skills/`, and `make sync` that do not exist here | 15 | `phase-1b-operational-hardening` |
+| SEC-24 | LOW | Dev-only management commands and sample CSVs ship in application code | 12.4 | `phase-1b-operational-hardening` |
 | SEC-25 | LOW | Portfolio KPIs implemented twice with different logic (dashboard service vs reports) | 10 | `reporting-kpi-standardization` |
 
 ---
 
 ## SEC-01 — All management report views are unauthenticated
 
-**Severity:** CRITICAL · **Instruction:** 7.1 ("No public route should expose ... management information"), 7.5 · **Fix:** `phase-1-security-hardening`
+**Severity:** CRITICAL · **Instruction:** 7.1 ("No public route should expose ... management information"), 7.5 · **Fix:** `phase-1a-security-access`
 
 **Evidence:** `reporting/views.py:14` (`loan_portfolio_breakdown`), `:75` (`past_due_aging_summary`), `:157` (`npl_portfolio_analysis`), `:231` (`top_20_npl_accounts`), `:295` (`loan_officer_performance_summary`), `:419` (`reports_index`). `grep -c login_required reporting/views.py` returns `0`. Routes are mounted publicly at `remedial/urls.py:11` → `/reports/...` (`reporting/urls.py:6`-`:41`).
 
@@ -60,7 +60,7 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 
 ## SEC-02 — Core domain list views are unauthenticated
 
-**Severity:** CRITICAL · **Instruction:** 7.1, 7.5 · **Fix:** `phase-1-security-hardening`
+**Severity:** CRITICAL · **Instruction:** 7.1, 7.5 · **Fix:** `phase-1a-security-access`
 
 **Evidence:**
 
@@ -82,7 +82,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-03 — Committed live credential
 
-**Severity:** CRITICAL · **Instruction:** 12.4 ("Never store secrets or credentials in source code") · **Fix:** `phase-1-security-hardening` (rotate externally)
+**Severity:** CRITICAL · **Instruction:** 12.4 ("Never store secrets or credentials in source code") · **Fix:** closed out-of-band (`ef8f1ad`, revoked 2026-12-02)
 
 **Evidence:** `remedial/settings/development.py:20` → `# EMAIL_HOST_PASSWORD = 'sckglyikfghbulqe'`, present in `HEAD` at snapshot time (verified with `git grep -n "sckglyikfghbulqe" HEAD`). The accompanying user is a personal Gmail address at `:19`. Introduced in commit `d758ff1`.
 
@@ -96,7 +96,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-04 — Payment fabrication endpoint with header-based auth bypass
 
-**Severity:** CRITICAL · **Instruction:** 5.4 ("Remove the manual Mark as Paid functionality", "RLMS must never create a fictitious payment record"), 7.5 · **Fix:** `phase-1-security-hardening`
+**Severity:** CRITICAL · **Instruction:** 5.4 ("Remove the manual Mark as Paid functionality", "RLMS must never create a fictitious payment record"), 7.5 · **Fix:** `phase-1a-security-access`
 
 **Evidence:** `compromise_agreement/views.py:205`-`:247`. The decorator `test_exempt_hx` (`:187`-`:202`) wraps the view in `csrf_exempt` and returns early whenever `request.headers.get("HX-Request")` is truthy, skipping `login_required` entirely (`:193`-`:195`). The view then writes `installment.amount_paid = installment.amount_due`, `installment.payment_date = timezone.now().date()`, `installment.status = "PAID"` (`:229`-`:232`). Route: `compromise_agreement/urls.py:42`-`:46`.
 
@@ -108,7 +108,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-05 — Debug surfaces enabled in production
 
-**Severity:** HIGH · **Instruction:** 7.1, 7.5, 12.4, 13 Phase 1.7 · **Fix:** `phase-1-security-hardening`
+**Severity:** HIGH · **Instruction:** 7.1, 7.5, 12.4, 13 Phase 1.7 · **Fix:** `phase-1b-operational-hardening`
 
 **Evidence:**
 
@@ -126,7 +126,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-06 — `CASCADE` destroys the historical recovery plane
 
-**Severity:** HIGH · **Instruction:** 6.1 ("Prevent accidental deletion of borrowers, loan accounts, and historical remedial records") · **Fix:** `phase-1-security-hardening`
+**Severity:** HIGH · **Instruction:** 6.1 ("Prevent accidental deletion of borrowers, loan accounts, and historical remedial records") · **Fix:** `phase-1b-operational-hardening`
 
 **Evidence:** 19 `CASCADE` relations, enumerated in `data-model-assessment.md` section 2. The load-bearing ones: `LoanAccount.borrower` (`account_master/models.py:146`); `Exposure.account` (`:686`); `DelinquencyStatus.account` (`:765`); `RemedialStrategy.account` (`:85`); `LitigationEntry.account` (`:589`); `CollectionActivityLog.account` (`:652`); `EscalationState.account` (`:1368`); `Notice.account` (`:1426`); `CompromiseAgreement.strategy` (`compromise_agreement/models.py:31`). Deletion route: `account_master/views/borrower.py:95`.
 
@@ -186,7 +186,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-11 — Wrong timezone for banking dates
 
-**Severity:** HIGH · **Instruction:** 12.4 ("Use Philippine business timezone (Asia/Manila) for banking dates and reporting cut-offs") · **Fix:** `phase-1-security-hardening`
+**Severity:** HIGH · **Instruction:** 12.4 ("Use Philippine business timezone (Asia/Manila) for banking dates and reporting cut-offs") · **Fix:** `phase-1b-operational-hardening`
 
 **Evidence:** `remedial/settings/base.py:134` → `TIME_ZONE = "UTC"`; `USE_TZ = True` at `:138`. Every `timezone.now().date()` and report cut-off inherits UTC. Instance: `compromise_agreement/views.py:234`, and all `as_of_date` defaults computed in views/services.
 
@@ -222,7 +222,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-14 — Unauthenticated CSRF-exempt write endpoint
 
-**Severity:** MEDIUM · **Instruction:** 7.5, 13 Phase 1.2 · **Fix:** `phase-1-security-hardening`
+**Severity:** MEDIUM · **Instruction:** 7.5, 13 Phase 1.2 · **Fix:** `phase-1a-security-access`
 
 **Evidence:** `account_master/views/account.py:250` → `@csrf_exempt` on `generate_ecl_provision`, with no `@login_required` and no role decorator. Route: `account_master/urls.py:131`. The handler creates an `ECLProvisionHistory` row via `update_ecl_provision` (`:277`-`:280`).
 
@@ -234,7 +234,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-15 — Installment payment fields are user-editable
 
-**Severity:** MEDIUM · **Instruction:** 5.4 ("Remove direct user editing of amount_paid, payment_date, and payment status") · **Fix:** `phase-1-security-hardening`
+**Severity:** MEDIUM · **Instruction:** 5.4 ("Remove direct user editing of amount_paid, payment_date, and payment status") · **Fix:** `phase-1a-security-access`
 
 **Evidence:** `CompromiseInstallment.amount_paid`, `payment_date`, `status` at `compromise_agreement/models.py:131`-`:139`; `CompromiseInstallmentForm` exposes them via `fields` at `compromise_agreement/forms.py:32`-`:42`; reachable through `CompromiseInstallmentCreateView`/`UpdateView` (`compromise_agreement/views.py:159`, `:176`) at routes `compromise_agreement/urls.py:31`, `:36`.
 
@@ -246,7 +246,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-16 — Open self-registration grants an operational role
 
-**Severity:** CRITICAL · **Instruction:** 7.1, 7.2, 7.3 · **Fix:** `phase-1-security-hardening`
+**Severity:** CRITICAL · **Instruction:** 7.1, 7.2, 7.3 · **Fix:** `phase-1a-security-access`
 
 **Evidence:** `remedial/urls.py:9` includes `allauth.urls`, which mounts `/accounts/signup/` by default. No `ACCOUNT_SIGNUP_*`, `ACCOUNT_ALLOW_*`, or email-verification setting exists in any settings module (`grep -rn "ACCOUNT_SIGNUP\|ACCOUNT_ALLOW\|ACCOUNT_EMAIL_VERIFICATION" remedial/settings/` → no matches), so allauth defaults apply. `User.role` defaults to `ACCOUNT_OFFICER` (`users/models.py:14`). No project `templates/account/` directory overrides the packaged templates.
 
@@ -258,7 +258,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-17 — Duplicate alert API routes
 
-**Severity:** LOW · **Instruction:** 7.5 (authorization and API surface correctness) · **Fix:** `phase-1-security-hardening`
+**Severity:** LOW · **Instruction:** 7.5 (authorization and API surface correctness) · **Fix:** `phase-1a-security-access`
 
 **Evidence:** `account_master/urls.py:99` and `:116` both register `api/alerts/acknowledge/`; `:103` and `:121` register `api/alerts/resolve/`; `:104` and `:126` register `api/alerts/dismiss/`. Django resolves the first match, so the `bulk_alert_action` routes at `:116`-`:127` are unreachable and the `api_bulk_*` names never resolve.
 
@@ -270,7 +270,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-18 — `Alert.EntityType` typo
 
-**Severity:** LOW · **Instruction:** data-model hygiene (12.x) · **Fix:** `phase-1-security-hardening`
+**Severity:** LOW · **Instruction:** data-model hygiene (12.x) · **Fix:** `phase-1a-security-access`
 
 **Evidence:** `account_master/models.py:895` → `REMEDIAl_STRATEGY = "REMEDIAl_STRATEGY"` (lowercase `l`). Stored values, if any, contain the typo.
 
@@ -282,7 +282,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-19 — Unused infrastructure dependencies
 
-**Severity:** LOW · **Instruction:** 12.3 (introduce background workers only when demonstrated) · **Fix:** `phase-1-security-hardening`
+**Severity:** LOW · **Instruction:** 12.3 (introduce background workers only when demonstrated) · **Fix:** `phase-1b-operational-hardening`
 
 **Evidence:** `pyproject.toml:16` (`celery`), `:37` (`djangorestframework`), `:32` (`django-extensions`); zero imports of any of them across `**/*.py`. The celery stack drags in `amqp`, `kombu`, and `billiard` (`pyproject.toml:11`-`:16`).
 
@@ -294,7 +294,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-20 — No lint or format gate in the delivery audit
 
-**Severity:** LOW · **Instruction:** 14 ("Do not consider a feature complete merely because the code runs"), 15.13 · **Fix:** `phase-1-security-hardening`
+**Severity:** LOW · **Instruction:** 14 ("Do not consider a feature complete merely because the code runs"), 15.13 · **Fix:** `phase-1b-operational-hardening`
 
 **Evidence:** `Makefile:26`-`:34` defines `check`, `test`, and `audit` only. No `ruff`, `flake8`, `black`, or equivalent is configured or declared in `pyproject.toml`.
 
@@ -330,7 +330,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-23 — Governance documents describe a framework the repo does not use
 
-**Severity:** LOW · **Instruction:** 15 (rules for OpenSpec execution) · **Fix:** `phase-1-security-hardening`
+**Severity:** LOW · **Instruction:** 15 (rules for OpenSpec execution) · **Fix:** `phase-1b-operational-hardening`
 
 **Evidence:** `AGENTS.md` mandates reading `.specs/project/STATE.md`, `MEMORY.md`, and `LEARNINGS.md`; editing specs under `.specs/features/[feature]/`; running `make sync`; and consulting `.agents/skills/`. None exist: `.specs/` is absent, `Makefile:26`-`:34` defines no `sync` target, skills live in `.pi/skills/`, and `.agents/` is git-ignored (`.gitignore:28`). The repository's actual workflow is OpenSpec (`openspec/`).
 
@@ -342,7 +342,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 ## SEC-24 — Development-only tooling in the application package
 
-**Severity:** LOW · **Instruction:** 12.4 (remove development-only tools from production) · **Fix:** `phase-1-security-hardening`
+**Severity:** LOW · **Instruction:** 12.4 (remove development-only tools from production) · **Fix:** `phase-1b-operational-hardening`
 
 **Evidence:** `account_master/management/commands/` ships `load_dummy_data.py`, `load_dummy_collection_activities.py`, `load_dummy_delinquency.py`, `load_dummy_exposure.py`, `load_dummy_remedial_strategies.py`, `test_snapshot.py`, `find_duplicates.py`, `test_borrowers.csv`, and `sample_delinquency.csv`; `compromise_agreement/management/commands/load_dummy_compromise.py` is the same category.
 
