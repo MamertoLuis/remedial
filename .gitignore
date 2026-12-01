@@ -14,6 +14,7 @@ doc/*.md
 !/README.md
 !/AGENTS.md
 !/docs/*.md
+!/docs/discovery/**/*.md
 
 # OpenSpec specs and change artifacts are the source of record — track them
 !openspec/**/*.md
