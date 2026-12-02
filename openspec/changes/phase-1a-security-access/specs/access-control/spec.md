@@ -32,7 +32,7 @@ The system SHALL NOT create an account or assign an operational role through pub
 #### Scenario: Self-service registration is unavailable
 
 - **WHEN** a client requests the public registration route
-- **THEN** the system SHALL NOT create an account, and SHALL return a not-found or redirect response
+- **THEN** the system SHALL NOT create an account, SHALL NOT render a registration form, and SHALL state that accounts are provisioned by an administrator
 
 #### Scenario: Role is explicit at provisioning
 

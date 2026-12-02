@@ -65,10 +65,10 @@ class CompromiseAgreementTests(TestCase):
         self.assertContains(response, "Compromise Agreements")
 
     def test_compromise_agreement_list_view_no_auth(self):
+        """SEC-02: the compromise list is not readable without a session."""
         response = self.client.get(reverse("compromise_agreement_list"))
-        self.assertEqual(
-            response.status_code, 200
-        )  # Should be accessible without login
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
 
     def test_compromise_agreement_create_view(self):
         self.client.force_login(self.user)
@@ -119,15 +119,15 @@ class CompromiseAgreementTests(TestCase):
         self.assertContains(response, "5,000.00")
 
     def test_compromise_agreement_detail_view_no_auth(self):
+        """SEC-02: compromise data is not readable without a session."""
         response = self.client.get(
             reverse(
                 "compromise_agreement_detail",
                 kwargs={"pk": self.compromise_agreement.pk},
             )
         )
-        self.assertEqual(
-            response.status_code, 200
-        )  # Should be accessible without login
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
 
     def test_compromise_agreement_update_view(self):
         self.client.force_login(self.user)
@@ -223,21 +223,25 @@ class CompromiseAgreementTests(TestCase):
             response, "compromise_agreement/compromise_installment_form.html"
         )
 
-        updated_amount_paid = Decimal("500.00")
+        updated_due_date = date.today() + timedelta(days=60)
         post_data = {
             "compromise_agreement": self.compromise_agreement.pk,
             "installment_number": 1,
-            "due_date": date.today() + timedelta(days=30),
+            "due_date": updated_due_date,
             "amount_due": Decimal("1000.00"),
-            "amount_paid": updated_amount_paid,
+            # Financial fields a hand-crafted request might carry: the form
+            # excludes them, so they must not reach the stored record.
+            "amount_paid": Decimal("500.00"),
             "payment_date": date.today(),
             "status": "PAID",
         }
         response = self.client.post(update_url, post_data)
         self.assertEqual(response.status_code, 302)  # Should redirect to detail view
         self.compromise_installment.refresh_from_db()
-        self.assertEqual(self.compromise_installment.amount_paid, updated_amount_paid)
-        self.assertEqual(self.compromise_installment.status, "PAID")
+        self.assertIsNone(self.compromise_installment.amount_paid)
+        self.assertIsNone(self.compromise_installment.payment_date)
+        self.assertEqual(self.compromise_installment.status, "UNPAID")
+        self.assertEqual(self.compromise_installment.due_date, updated_due_date)
 
     def test_compromise_installment_update_view_no_auth(self):
         client = Client()

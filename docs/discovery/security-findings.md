@@ -18,12 +18,12 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 
 | ID | Sev | Finding | Instruction | Fix change |
 |---|---|---|---|---|
-| SEC-01 | CRITICAL | All six management report views are unauthenticated | 7.1, 7.5 | `phase-1a-security-access` |
-| SEC-02 | CRITICAL | Account list, portfolio summary, collection list, and compromise list/detail are unauthenticated | 7.1, 7.5 | `phase-1a-security-access` |
+| SEC-01 | CRITICAL | All six management report views are unauthenticated | 7.1, 7.5 | CLOSED |
+| SEC-02 | CRITICAL | Account list, portfolio summary, collection list, and compromise list/detail are unauthenticated | 7.1, 7.5 | CLOSED |
 | SEC-03 | CRITICAL | Live Gmail app password committed in source; removed in `ef8f1ad`, app password revoked by owner on 2026-12-02, value left in history as inert | 12.4, 13 Phase 1.9 | CLOSED |
-| SEC-04 | CRITICAL | `mark_installment_paid` fabricates payments and bypasses auth/CSRF on `HX-Request` | 5.4, 7.5 | `phase-1a-security-access` |
+| SEC-04 | CRITICAL | `mark_installment_paid` fabricates payments and bypasses auth/CSRF on `HX-Request` | 5.4, 7.5 | CLOSED |
 | SEC-05 | HIGH | Debug toolbar and `__debug__/`/`debug-meta/` routes active in production | 7.1, 12.4, 13 Phase 1.7 | `phase-1b-operational-hardening` |
-| SEC-06 | HIGH | `CASCADE` on 19 relations destroys recovery history on parent delete | 6.1 | `phase-1b-operational-hardening` |
+| SEC-06 | HIGH | `CASCADE` on 20 relations destroys recovery history on parent delete | 6.1 | `phase-1b-operational-hardening` |
 | SEC-07 | HIGH | Snapshot uniqueness ignores `snapshot_type`, blocking valid same-date snapshots | 6.2 | `data-integrity-constraints-and-snapshots` |
 | SEC-08 | HIGH | Authorization is role-only; no object-level or org-unit scoping exists | 7.2, 7.5 | `object-level-authorization-and-maker-checker` |
 | SEC-09 | HIGH | No database or field constraints for balances, dates, or DPD | 6.3, 13 Phase 2 | `data-integrity-constraints-and-snapshots` |
@@ -31,11 +31,11 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 | SEC-11 | HIGH | `TIME_ZONE = "UTC"` instead of `Asia/Manila` shifts banking dates and cut-offs | 12.4 | `phase-1b-operational-hardening` |
 | SEC-12 | MEDIUM | `created_by`/`updated_by` are `SET_NULL`, so deleting a user erases authorship | 6.1, 14 | `object-level-authorization-and-maker-checker` |
 | SEC-13 | MEDIUM | Maker-checker exists only for strategy actions; no generic approval, no self-approval guard | 7.4 | `object-level-authorization-and-maker-checker` |
-| SEC-14 | MEDIUM | `generate_ecl_provision` is `@csrf_exempt` and unauthenticated | 7.5, 13 Phase 1.2 | `phase-1a-security-access` |
-| SEC-15 | MEDIUM | Installment `amount_paid`, `payment_date`, and `status` are user-editable form fields | 5.4, 13 Phase 1.4 | `phase-1a-security-access` |
-| SEC-16 | CRITICAL | Self-service signup is open and grants the `ACCOUNT_OFFICER` role by default | 7.1, 7.2, 7.3 | `phase-1a-security-access` |
-| SEC-17 | LOW | Three alert API paths are registered twice, making bulk actions unreachable | 7.5 | `phase-1a-security-access` |
-| SEC-18 | LOW | `Alert.EntityType.REMEDIAl_STRATEGY` has a lowercase `l` | 12.x | `phase-1a-security-access` |
+| SEC-14 | MEDIUM | `generate_ecl_provision` is `@csrf_exempt` and unauthenticated | 7.5, 13 Phase 1.2 | CLOSED |
+| SEC-15 | MEDIUM | Installment `amount_paid`, `payment_date`, and `status` are user-editable form fields | 5.4, 13 Phase 1.4 | CLOSED |
+| SEC-16 | CRITICAL | Self-service signup is open and grants the `ACCOUNT_OFFICER` role by default | 7.1, 7.2, 7.3 | CLOSED |
+| SEC-17 | LOW | Three alert API paths are registered twice, making bulk actions unreachable | 7.5 | CLOSED |
+| SEC-18 | LOW | `Alert.EntityType.REMEDIAl_STRATEGY` has a lowercase `l` | 12.x | CLOSED |
 | SEC-19 | LOW | `celery`, `djangorestframework`, and `django-extensions` are declared but never imported | 12.3 | `phase-1b-operational-hardening` |
 | SEC-20 | LOW | `make audit` has no lint or format gate | 14 | `phase-1b-operational-hardening` |
 | SEC-21 | HIGH | CSV exposure import hard-requires a live iAccs connection to compute DPD | 4.1, 4.4 | `payment-transaction-foundation` |
@@ -56,6 +56,7 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 
 **Verification of fix:** anonymous `GET` to each of the six routes returns `302` to the login page; an authenticated non-owner receives data only for authorized accounts.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** `LoginRequiredMiddleware` is installed in `remedial/settings/base.py`, so authentication is required by default. `account_master/tests/tests_security_access.py::AnonymousAccessTests` asserts that all six report routes redirect an anonymous client to `/accounts/login/` and render no data; the suite failed on all six before the middleware was added.
 ---
 
 ## SEC-02 — Core domain list views are unauthenticated
@@ -78,6 +79,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** anonymous `GET` on each route redirects to login; no template renders for an anonymous session.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** The account list, portfolio summary, collection activity list, and compromise list/detail now redirect anonymous clients to sign-in. `AnonymousAccessTests` covers each route; `test_collection_activity_list_requires_login` and the two `compromise_agreement` `_no_auth` tests assert the redirect.
 ---
 
 ## SEC-03 — Committed live credential
@@ -104,6 +106,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** route removed; `grep -rn "test_exempt_hx" .` returns nothing; a POST with a forged `HX-Request` header returns `404`, and status is derived only from imported payments.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** The `mark_installment_paid` view, the `test_exempt_hx` decorator, and the route are deleted; the paid button, its confirm modal, and its HTMX wiring are gone from the templates. `ForgedRequestTests.test_former_paid_route_is_gone` posts to the former URL with `HX-Request: true` and asserts a 404 with the installment unchanged. `grep -rn "test_exempt_hx\|mark_installment_paid"` finds no source hits.
 ---
 
 ## SEC-05 — Debug surfaces enabled in production
@@ -128,7 +131,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Severity:** HIGH · **Instruction:** 6.1 ("Prevent accidental deletion of borrowers, loan accounts, and historical remedial records") · **Fix:** `phase-1b-operational-hardening`
 
-**Evidence:** 19 `CASCADE` relations, enumerated in `data-model-assessment.md` section 2. The load-bearing ones: `LoanAccount.borrower` (`account_master/models.py:146`); `Exposure.account` (`:686`); `DelinquencyStatus.account` (`:765`); `RemedialStrategy.account` (`:85`); `LitigationEntry.account` (`:589`); `CollectionActivityLog.account` (`:652`); `EscalationState.account` (`:1368`); `Notice.account` (`:1426`); `CompromiseAgreement.strategy` (`compromise_agreement/models.py:31`). Deletion route: `account_master/views/borrower.py:95`.
+**Evidence:** 20 `CASCADE` relations, enumerated in `data-model-assessment.md` section 2. The load-bearing ones: `LoanAccount.borrower` (`account_master/models.py:146`); `Exposure.account` (`:686`); `DelinquencyStatus.account` (`:765`); `RemedialStrategy.account` (`:85`); `LitigationEntry.account` (`:589`); `CollectionActivityLog.account` (`:652`); `EscalationState.account` (`:1368`); `Notice.account` (`:1426`); `CompromiseAgreement.strategy` (`compromise_agreement/models.py:31`); `CompromiseAgreement.account` (`compromise_agreement/models.py:34`). Deletion route: `account_master/views/borrower.py:95`.
 
 **Impact:** One `delete_borrower` call removes the borrower's entire recovery history — every exposure snapshot, classification, strategy, approval, compromise, installment, notice, and litigation record. `CompromiseAgreement.strategy` means deleting a strategy deletes an approved financial arrangement.
 
@@ -230,6 +233,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** decorator removed; anonymous POST returns `302`; missing CSRF token returns `403`; provision rows are created only via a service call with an actor.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** `generate_ecl_provision` carries `@login_required` and `@require_POST`; `@csrf_exempt` is removed. `ForgedRequestTests.test_ecl_provision_requires_csrf_token` asserts a token-less POST returns 403, and `test_ecl_provision_succeeds_with_session_and_token` asserts an authenticated POST carrying a token still returns `{"success": true}`.
 ---
 
 ## SEC-15 — Installment payment fields are user-editable
@@ -242,6 +246,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** those fields are read-only/derived; the update form exposes only non-financial attributes; a test asserts a POST attempting `amount_paid` leaves the value unchanged.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** `CompromiseInstallmentForm.fields` lists only `compromise_agreement`, `installment_number`, `due_date`, and `amount_due`; the update page renders amount paid, payment date, and status read-only. `compromise_agreement/tests/tests_installment_integrity.py` asserts the form excludes the three fields and that a POST carrying them leaves the stored values untouched.
 ---
 
 ## SEC-16 — Open self-registration grants an operational role
@@ -254,6 +259,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** signup disabled or restricted to an administrator-invite flow; a test asserts `GET /accounts/signup/` returns `404`/redirect and that a created user cannot authenticate until assigned a role by an administrator.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** `CustomAccountAdapter.is_open_for_signup` returns `False`, so `/accounts/signup/` renders `account/signup_closed.html` and creates no account; the login page no longer links to it. `User.role` has no default (`users/migrations/0004_alter_user_role.py`), so a new account holds no role until an administrator assigns one. `SignupClosedTests` and `ProvisioningTests` assert all of this.
 ---
 
 ## SEC-17 — Duplicate alert API routes
@@ -266,6 +272,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** `grep -c "api/alerts/acknowledge/" account_master/urls.py` returns `1` for each of the three paths; `reverse("api_bulk_acknowledge")` resolves and posts successfully.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** The three `bulk_alert_action` registrations moved to distinct paths under `api/alerts/bulk/`, so the single-alert routes are no longer shadowed and the bulk routes are reachable; the alert list posts bulk actions to the new path. `tests_alert_views.BulkAlertRouteTests` asserts each `api_bulk_*` name resolves to a distinct path and that a POST reaches the handler.
 ---
 
 ## SEC-18 — `Alert.EntityType` typo
@@ -278,6 +285,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** constant and any stored values normalized; a test asserts the choice value equals `REMEDIAL_STRATEGY`.
 
+**Status: CLOSED (2026-12-02, `phase-1a-security-access`).** The choice value is `REMEDIAL_STRATEGY` (`account_master/models.py`), and `account_master/migrations/0012_normalize_alert_entity_type.py` rewrites stored rows from the old typo. `tests_models_basic.AlertEntityTypeTests` asserts the value, the read-back of a stored row, and the data migration itself.
 ---
 
 ## SEC-19 — Unused infrastructure dependencies

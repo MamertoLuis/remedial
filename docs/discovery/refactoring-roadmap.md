@@ -70,7 +70,7 @@ No change in this roadmap may start until every change listed in its **Depends o
 
 **Business justification.** Part 13 Phase 1 items 7-10 and Part 6.1. Retention is what makes the audit trail meaningful, and the debug plane in production is a standing information-disclosure risk.
 
-**Scope.** Debug surfaces DEBUG-only and explicitly excluded from production; `PROTECT` on 16 recovery-plane relations with archival for borrowers and loans; `Asia/Manila`; dependency pruning; `ruff` in `make audit`; development commands moved out of discovery; `AGENTS.md` aligned. Not in scope: schema beyond `on_delete` and `archived_at`; the constraints and snapshot-uniqueness work (change 2).
+**Scope.** Debug surfaces DEBUG-only and explicitly excluded from production; `PROTECT` on 17 recovery-plane relations with archival for borrowers and loans; `Asia/Manila`; dependency pruning; `ruff` in `make audit`; development commands moved out of discovery; `AGENTS.md` aligned. Not in scope: schema beyond `on_delete` and `archived_at`; the constraints and snapshot-uniqueness work (change 2).
 
 **Affected applications and files.** `remedial/{urls.py,settings/base.py,settings/production.py}`, `account_master/{models.py,urls.py,views/borrower.py,views/debug.py,management/}`, `Makefile`, `pyproject.toml`, `AGENTS.md`, `docs/TECHNICAL-MANUAL.md`.
 

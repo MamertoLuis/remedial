@@ -297,7 +297,7 @@ function confirmAction() {
     currentAlertIds.forEach(function (alertId) { formData.append('alert_ids[]', alertId); });
     if (reason) formData.append('reason', reason);
 
-    fetch('/api/alerts/' + currentAction + '/', {
+    fetch('/api/alerts/bulk/' + currentAction + '/', {
         method: 'POST',
         body: formData,
         headers: {

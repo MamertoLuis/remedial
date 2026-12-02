@@ -113,17 +113,17 @@ urlpatterns = [
         name="api_create_alert_rule",
     ),
     path(
-        "api/alerts/acknowledge/",
+        "api/alerts/bulk/acknowledge/",
         alerts_api.bulk_alert_action,
         name="api_bulk_acknowledge",
     ),
     path(
-        "api/alerts/resolve/",
+        "api/alerts/bulk/resolve/",
         alerts_api.bulk_alert_action,
         name="api_bulk_resolve",
     ),
     path(
-        "api/alerts/dismiss/",
+        "api/alerts/bulk/dismiss/",
         alerts_api.bulk_alert_action,
         name="api_bulk_dismiss",
     ),

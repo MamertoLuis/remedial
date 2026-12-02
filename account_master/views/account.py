@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.utils.decorators import method_decorator
 from django.contrib.auth.decorators import login_required
 import json
@@ -247,15 +247,13 @@ def account_detail(request, loan_id):
     return render(request, "account_master/account_detail.html", context)
 
 
-@csrf_exempt
+@login_required
+@require_POST
 def generate_ecl_provision(request, loan_id):
     """
     Generate ECL provision for a loan account based on latest exposure and delinquency data.
     Returns JSON response for AJAX calls.
     """
-    if request.method != "POST":
-        return JsonResponse({"success": False, "error": "POST request required"})
-
     try:
         account = get_object_or_404(LoanAccount, loan_id=loan_id)
 

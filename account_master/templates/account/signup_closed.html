@@ -1,0 +1,22 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Sign-up closed | Remedial System{% endblock %}
+
+{% block content %}
+<div class="app-section">
+    <h1 class="app-page-title text-center mb-1">Sign-up is closed</h1>
+    <p class="app-page-subtitle text-center mb-4">
+        Accounts in this system are created by an administrator.
+    </p>
+
+    <p class="app-empty-message text-center">
+        If you need access, ask your system administrator to create an account
+        for you and assign it a role. Once that is done, you can sign in with the
+        credentials they give you.
+    </p>
+
+    <div class="app-form-actions">
+        <a href="{% url 'account_login' %}" class="app-btn app-btn-primary">Go to sign in</a>
+    </div>
+</div>
+{% endblock %}

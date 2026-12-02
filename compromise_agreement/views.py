@@ -4,10 +4,7 @@ from django.views.generic import ListView, DetailView, CreateView, UpdateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.utils import timezone
 from django.http import HttpResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
 from account_master.models import LoanAccount, RemedialStrategy
 from .models import CompromiseAgreement, CompromiseInstallment
 from .forms import CompromiseAgreementForm, CompromiseInstallmentForm
@@ -182,74 +179,6 @@ class CompromiseInstallmentUpdateView(LoginRequiredMixin, UpdateView):
         return reverse(
             "compromise_agreement_detail",
             kwargs={"pk": self.object.compromise_agreement.pk},
-        )
-
-
-# Create a decorator that exempts CSRF and authentication for HTMX requests (for testing)
-def test_exempt_hx(view_func):
-    @csrf_exempt
-    def wrapped_view(request, *args, **kwargs):
-        # For HTMX requests, bypass authentication for testing
-        if request.headers.get("HX-Request"):
-            return view_func(request, *args, **kwargs)
-        else:
-            # For regular requests, require login
-            from django.contrib.auth.decorators import login_required
-
-            return login_required(view_func)(request, *args, **kwargs)
-
-    return wrapped_view
-
-
-@test_exempt_hx
-def mark_installment_paid(request, pk):
-    """
-    Mark a compromise installment as paid.
-    Sets amount_paid to amount_due, payment_date to today, and status to PAID.
-    Supports HTMX for partial page updates.
-    """
-    installment = get_object_or_404(CompromiseInstallment, pk=pk)
-
-    if installment.status == "PAID":
-        if request.headers.get("HX-Request"):
-            # Return error message for HTMX
-            return HttpResponse(
-                f'<div class="alert alert-warning">'
-                f"Installment {installment.installment_number} is already marked as paid."
-                f"</div>",
-                status=400,
-                content_type="text/html",
-            )
-        else:
-            messages.warning(
-                request,
-                f"Installment {installment.installment_number} is already marked as paid.",
-            )
-            return redirect(
-                "compromise_agreement_detail", pk=installment.compromise_agreement.pk
-            )
-
-    # Mark as paid
-    installment.amount_paid = installment.amount_due
-    installment.payment_date = timezone.now().date()
-    installment.status = "PAID"
-    installment.save()
-
-    if request.headers.get("HX-Request"):
-        # For HTMX requests, return the updated installment row
-        context = {
-            "installment": installment,
-            "is_htmx": True,  # Flag to customize rendering
-        }
-        return render(request, "compromise_agreement/_installment_row.html", context)
-    else:
-        # For regular requests, use the existing redirect logic
-        messages.success(
-            request,
-            f"Installment {installment.installment_number} has been marked as paid.",
-        )
-        return redirect(
-            "compromise_agreement_detail", pk=installment.compromise_agreement.pk
         )
 
 

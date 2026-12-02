@@ -892,7 +892,7 @@ class Alert(AuditableModel):
         BORROWER = "BORROWER", _("Borrower")
         COMPROMISE_AGREEMENT = "COMPROMISE_AGREEMENT", _("Compromise Agreement")
         DELINQUENCY_STATUS = "DELINQUENCY_STATUS", _("Delinquency Status")
-        REMEDIAL_STRATEGY = "REMEDIAl_STRATEGY", _("Remedial Strategy")
+        REMEDIAL_STRATEGY = "REMEDIAL_STRATEGY", _("Remedial Strategy")
         EXPOSURE = "EXPOSURE", _("Exposure")
         SYSTEM = "SYSTEM", _("System")
 

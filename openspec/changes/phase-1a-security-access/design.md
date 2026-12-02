@@ -33,11 +33,13 @@ Enable `LoginRequiredMiddleware` in `base.py` and mark the genuinely public rout
 
 *Alternative rejected:* audit every view and add `@login_required` — the same class of bug returns with the next view and cannot be enforced in review.
 
-### D2: Close signup in the adapter, not by deleting the route
+### D2: Close signup in the adapter and give the closed page a real template
 
-Override `is_open_for_signup` in `CustomAccountAdapter` (`account_master/adapter.py`) to return `False`, and remove signup affordances from templates. Keep `allauth.urls` mounted so login, logout, and password reset keep working.
+Override `is_open_for_signup` in `CustomAccountAdapter` (`account_master/adapter.py`) to return `False`, remove signup affordances from templates, and override `account/signup_closed.html` so the route renders inside `base_auth.html` with an administrator-provisioning message. Keep `allauth.urls` mounted so login, logout, and password reset keep working.
 
-*Why:* allauth's URLconf is a single include; removing one route means reimplementing the include. The adapter is allauth's supported switch.
+*Why:* the adapter is allauth's supported switch and leaves the URLconf intact. `CloseableSignupMixin.closed()` (`allauth/account/mixins.py:123`) returns a **200** rendering `account/signup_closed.html`; the project overrides every other account template but not that one, so without an override the retired flow becomes the only account page falling back to `allauth/layouts/base.html` — a bare, unstyled shell. The spec therefore asserts behavior (no account created, no registration form, an explanatory message) rather than a status code, because the status code is a UX choice and the behavior is the security property.
+
+*Alternatives considered:* (a) raise `ImmediateHttpResponse(redirect("account_login"))` from `is_open_for_signup` — permitted by the adapter docstring and caught by `CloseableSignupMixin.dispatch`, but it returns a 302 that explains nothing; (b) shadow the route with a 404 view registered before `include("allauth.urls")` — Django matches urlpatterns in order, so this needs no URLconf reimplementation, but a 404 reports a deliberate policy decision as a missing resource. Both satisfy a status-code assertion while telling the user less than the closed page does.
 
 ### D3: Role assignment becomes explicit at provisioning
 
@@ -68,7 +70,7 @@ Delete the three shadowed `bulk_alert_action` registrations, keeping one path pe
 ## Risks / Trade-offs
 
 - **Global login middleware locks out admin login or static assets** → explicit allowlist for both, plus a test asserting each stays reachable anonymously.
-- **Signup closure breaks demo onboarding** → documented administrator provisioning path in `DEMO-USER-MANUAL.md`; `seed_demo` creates users directly and is updated to set roles explicitly.
+- **Signup closure breaks demo onboarding** → the demo manual documents four seeded users and never instructs self-registration, so the only affordance lost is the "Create an account" link on the login page; `seed_demo` already assigns roles explicitly in `seed_users()`.
 - **Removing the paid button breaks a demo script** → the demo manual is updated in the same group; the installments page keeps rendering, just read-only.
 - **`ui-workspace` preserved-URL requirement narrows** → the exception requires the retired route to be named in this proposal, which it is.
 - **Typo migration touches live rows** → reversible mapping; no data is deleted.
@@ -81,4 +83,6 @@ Delete the three shadowed `bulk_alert_action` registrations, keeping one path pe
 
 ## Open Questions
 
-None. Whether archived and role-less accounts should appear in admin lists belongs to the retention and authorization changes respectively.
+**Unresolved — role-less read access.** The `access-control` scenario "Role is explicit at provisioning" requires that an account holding no role cannot read banking data. D3 removes the operational default, but nothing in this change adds a role gate to read routes: `/reports/*` and the account list carry `@login_required` only, and object-level authorization is a Non-Goal deferred to `object-level-authorization-and-maker-checker`. The scenario therefore cannot pass as written. Before this change is marked complete, either the scenario narrows to "holds no operational role and no role-derived capability" or a role-presence gate is added to the read surfaces — a scope decision this design does not make.
+
+Otherwise none blocking. Whether archived and role-less accounts should appear in admin lists belongs to the retention and authorization changes respectively.

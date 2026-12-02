@@ -1,9 +1,22 @@
 {% extends "base.html" %}
+{% load humanize %}
 
 {% block title %}{% if object %}Update Compromise Installment{% else %}Create Compromise Installment{% endif %}{% endblock %}
 
 {% block content %}
     {% if object %}
+        <div class="app-section">
+            <h2 class="app-section-title mb-1">Payment state</h2>
+            <p class="app-empty-message">
+                Recorded payment data sets these values; they are shown for reference
+                and cannot be edited here.
+            </p>
+            <dl class="app-definition-grid">
+                <div><dt>Amount paid</dt><dd>₱{{ object.amount_paid|floatformat:2|intcomma|default:"—" }}</dd></div>
+                <div><dt>Payment date</dt><dd>{{ object.payment_date|date:"M d, Y"|default:"—" }}</dd></div>
+                <div><dt>Status</dt><dd>{{ object.get_status_display }}</dd></div>
+            </dl>
+        </div>
         {% include 'partials/form_page.html' with page_title="Update Compromise Installment" page_subtitle="Installment "|add:object.installment_number form=form submit_label="Update" %}
     {% else %}
         {% include 'partials/form_page.html' with page_title="Create Compromise Installment" form=form submit_label="Create" %}

@@ -172,8 +172,14 @@ class StrategyAndCollectionViewsTest(TestCase):
         self.strategy.refresh_from_db()
         self.assertEqual(self.strategy.strategy_status, "COMPLETED")
 
+    def test_collection_activity_list_requires_login(self):
+        url = reverse("collection_activity_list", args=[self.account.loan_id])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
+
     def test_collection_activity_list(self):
-        # Note: collection_activity_list does not have @login_required in the view
+        self.client.login(username="testuser", password="password")
         url = reverse("collection_activity_list", args=[self.account.loan_id])
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)

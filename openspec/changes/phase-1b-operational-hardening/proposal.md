@@ -29,7 +29,7 @@ None. `phase-1a-security-access` already carries the only requirement change in 
 ## Impact
 
 - **Code**: `remedial/urls.py`, `remedial/settings/{base,production}.py`, `account_master/models.py`, `account_master/urls.py`, `account_master/views/{borrower,debug}.py`, `account_master/management/`, `Makefile`, `pyproject.toml`, `AGENTS.md`.
-- **Schema**: one migration changing `on_delete` for 16 relations; one additive migration for `archived_at` on `Borrower` and `LoanAccount`; no data movement.
+- **Schema**: one migration changing `on_delete` for 17 relations (enumerated in `design.md` D1); one additive migration for `archived_at` on `Borrower` and `LoanAccount`; no data movement.
 - **Specs**: three new capabilities.
 - **Docs**: `docs/TECHNICAL-MANUAL.md` (retention matrix, business-date rule, production posture), `docs/DISCOVERY` register (`last_revalidated`).
 - **Deployment**: production settings change; no downtime expected. Requires a fresh `.env` with the required secret.

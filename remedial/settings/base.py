@@ -63,6 +63,13 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Authentication is required by default for every route; a view opts out by
+    # carrying @login_not_required. The public surface is deliberately small and
+    # is owned by third parties: allauth marks its sign-in, sign-up, logout,
+    # password-reset and callback views, and Django admin marks its login view.
+    # Static files never reach this middleware - WhiteNoise above serves them
+    # before the view layer, as does runserver's static handler in development.
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",

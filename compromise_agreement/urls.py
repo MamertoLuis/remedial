@@ -7,7 +7,6 @@ from .views import (
     CompromiseAgreementUpdateView,
     CompromiseInstallmentCreateView,
     CompromiseInstallmentUpdateView,
-    mark_installment_paid,
 )
 
 urlpatterns = [
@@ -36,11 +35,6 @@ urlpatterns = [
         "installments/<int:pk>/update/",
         CompromiseInstallmentUpdateView.as_view(),
         name="compromise_installment_update",
-    ),
-    path(
-        "installments/<int:pk>/paid/",
-        mark_installment_paid,
-        name="mark_installment_paid",
     ),
     path(
         "<int:pk>/generate-term-sheet-pdf/",

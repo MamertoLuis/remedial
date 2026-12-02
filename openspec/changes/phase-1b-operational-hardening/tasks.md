@@ -6,7 +6,7 @@
 
 ## 2. Historical retention
 
-- [ ] 2.1 Change `on_delete` to `PROTECT` on the 16 recovery-plane relations listed in `design.md` D1 and add the migration; add a comment naming the three retained `CASCADE` relations. Verify `python manage.py makemigrations --check` is clean and the 1.1 suite passes.
+- [ ] 2.1 Change `on_delete` to `PROTECT` on the 17 recovery-plane relations enumerated in `design.md` D1 and add the migration; add a comment naming the three retained `CASCADE` relations. Verify `python manage.py makemigrations --check` is clean, the 1.1 suite passes, and a test asserting the count of `CASCADE` relations across `account_master/models.py` and `compromise_agreement/models.py` returns exactly 3 - the retained ones - so a missed relation cannot pass on a clean `makemigrations` alone.
 - [ ] 2.2 Add nullable `archived_at` to `Borrower` and `LoanAccount`, a default manager excluding archived rows, and turn `delete_borrower` into an archive action keeping the route name. Verify archiving hides the borrower from active lists while its history and attribution remain readable.
 - [ ] 2.3 Update fixtures and tests that relied on cascading deletes so they archive instead. Verify `make test` passes with no `ProtectedError` leaking into unrelated tests.
 - [ ] 2.4 Document the retention matrix and archival rule in `docs/TECHNICAL-MANUAL.md`, and verify the documented matrix matches the model `on_delete` values.

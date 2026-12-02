@@ -137,3 +137,47 @@ class CollectionActivityLogModelTest(TestCase):
         self.activity.activity_type = "Visit"
         self.activity.save()
         self.assertEqual(self.activity.activity_type, "Visit")
+
+
+class AlertEntityTypeTests(TestCase):
+    """SEC-18: the ``REMEDIAL_STRATEGY`` value must not carry a lowercase ``l``."""
+
+    def test_choice_value_is_normalized(self):
+        from account_master.models import Alert
+
+        self.assertEqual(Alert.EntityType.REMEDIAL_STRATEGY.value, "REMEDIAL_STRATEGY")
+        self.assertNotIn("REMEDIAl_STRATEGY", [value for value, _ in Alert.EntityType.choices])
+
+    def test_stored_row_reads_back_under_the_new_value(self):
+        from account_master.models import Alert
+
+        alert = Alert.objects.create(
+            title="Strategy alert",
+            message="A strategy needs attention.",
+            entity_type=Alert.EntityType.REMEDIAL_STRATEGY,
+        )
+
+        alert.refresh_from_db()
+        self.assertEqual(alert.entity_type, "REMEDIAL_STRATEGY")
+        self.assertEqual(alert.get_entity_type_display(), "Remedial Strategy")
+
+    def test_data_migration_rewrites_the_old_value(self):
+        import importlib
+
+        from django.apps import apps as django_apps
+
+        from account_master.models import Alert
+
+        alert = Alert.objects.create(
+            title="Legacy strategy alert",
+            message="Stored under the old typo.",
+            entity_type="REMEDIAl_STRATEGY",
+        )
+
+        migration = importlib.import_module(
+            "account_master.migrations.0012_normalize_alert_entity_type"
+        )
+        migration.forwards(django_apps, None)
+
+        alert.refresh_from_db()
+        self.assertEqual(alert.entity_type, "REMEDIAL_STRATEGY")

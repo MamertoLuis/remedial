@@ -25,6 +25,24 @@ the same for all of them:
 
 Every account signs in from the login page with `demo-password-123`.
 
+### 1.1 Creating an account (administrators only)
+
+Self-registration is closed: the login page has no "Create an account" link,
+and visiting `/accounts/signup/` shows a page saying sign-up is closed. Accounts
+are created by the **System Administrator** instead:
+
+1. Sign in as `admin`.
+2. Open **Admin → Users → Add user** (`/admin/users/user/add/`).
+3. Enter the username and password, then save.
+4. On the user's page, choose a **Role** and save. Every demo account is defined
+   by its role — the role decides which screens the account can use (an Account
+   Officer works loans, a Manager approves, a Board Member reads reports).
+5. Keep the invariant the admin enforces: staff status belongs only to the
+   System Administrator role.
+
+If you created an account without choosing a role, edit the account and assign
+one before handing out the login.
+
 > If you are the person hosting the demo, see **Section 8** for how to (re)seed
 > the database and reset passwords.
 
@@ -89,6 +107,11 @@ to a detail page:
 
 **Compromise Agreements** — the list of negotiated repayment arrangements
 (which accounts have one, approval level, status, installment schedules).
+
+An installment's **amount paid**, **payment date**, and **status** are derived
+from recorded payment data, so the screens show them read-only and there is no
+"Mark as Paid" button. An installment whose payment has not been imported shows
+as unpaid, and no screen lets a user declare it paid.
 
 **Alerts** — the flag list with acknowledge / resolve / dismiss actions.
 

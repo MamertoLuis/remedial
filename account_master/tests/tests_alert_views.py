@@ -96,3 +96,55 @@ class AlertListViewTests(TestCase):
 
         # Should be redirected to login
         self.assertEqual(response.status_code, 302)
+
+
+class BulkAlertRouteTests(TestCase):
+    """SEC-17: each bulk alert action has exactly one reachable path."""
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="bulk-tester", password="bulk-tester-password"
+        )
+        self.client.force_login(self.user)
+        self.alert = Alert.objects.create(
+            title="Bulk alert",
+            message="Needs a bulk action.",
+            entity_type="ACCOUNT",
+        )
+
+    def test_bulk_names_resolve_to_distinct_paths(self):
+        paths = {
+            reverse("api_bulk_acknowledge"): "api_bulk_acknowledge",
+            reverse("api_bulk_resolve"): "api_bulk_resolve",
+            reverse("api_bulk_dismiss"): "api_bulk_dismiss",
+        }
+
+        self.assertEqual(len(paths), 3, msg="bulk alert paths are not distinct")
+        for path in paths:
+            self.assertTrue(path.startswith("/api/alerts/bulk/"), msg=path)
+
+    def test_bulk_names_do_not_shadow_single_alert_routes(self):
+        self.assertNotEqual(
+            reverse("api_bulk_acknowledge"), reverse("api_acknowledge_alert")
+        )
+        self.assertNotEqual(reverse("api_bulk_resolve"), reverse("api_resolve_alert"))
+        self.assertNotEqual(reverse("api_bulk_dismiss"), reverse("api_dismiss_alert"))
+
+    def test_post_reaches_the_bulk_handler(self):
+        for index, name in enumerate(
+            ("api_bulk_acknowledge", "api_bulk_resolve", "api_bulk_dismiss")
+        ):
+            with self.subTest(route=name):
+                # A fresh alert per action: each action consumes the alert.
+                alert = Alert.objects.create(
+                    title=f"Bulk alert {index}",
+                    message="Needs a bulk action.",
+                    entity_type="ACCOUNT",
+                )
+                response = self.client.post(
+                    reverse(name), {"alert_ids[]": [alert.pk], "reason": "bulk"}
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("success", response.json())

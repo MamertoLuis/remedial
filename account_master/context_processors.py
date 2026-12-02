@@ -39,7 +39,6 @@ _AGREEMENT_SECTION = {
     "compromise_agreement_update",
     "compromise_installment_create",
     "compromise_installment_update",
-    "mark_installment_paid",
     "generate_term_sheet_pdf",
 }
 _ALERT_SECTION = {

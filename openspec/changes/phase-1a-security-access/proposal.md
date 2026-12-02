@@ -28,9 +28,10 @@ This change is the first half of Phase 1. It is deliberately scoped to the acces
 
 ## Impact
 
-- **Code**: `remedial/settings/base.py`, `remedial/urls.py`, `account_master/adapter.py`, `account_master/{urls.py,views/*}`, `account_master/models.py` (`Alert.EntityType`), `reporting/views.py`, `compromise_agreement/{views.py,forms.py,urls.py}`, affected templates.
-- **Schema**: one `AlterField` for the `Alert.EntityType` choice and one data migration normalizing stored values; no table additions or drops.
+- **Code**: `remedial/settings/base.py`, `remedial/urls.py`, `account_master/adapter.py`, `account_master/{urls.py,context_processors.py,views/*}`, `account_master/models.py` (`Alert.EntityType`), `reporting/views.py`, `users/models.py` (`User.role` default), `compromise_agreement/{views.py,forms.py,urls.py}`, and the affected templates (account, alert list, compromise).
+- **Schema**: two `AlterField`s - the `Alert.EntityType` choice and the `User.role` default - plus one data migration normalizing stored `entity_type` values; no table additions or drops.
+- **Tests**: new `account_master/tests/tests_security_access.py` and `compromise_agreement/tests/tests_installment_integrity.py`, plus fixture updates in the suites that relied on the removed role default, the previously unauthenticated routes, or the editable installment fields.
 - **Specs**: two new capabilities, one modified capability (`ui-workspace`).
-- **Docs**: `docs/DEMO-USER-MANUAL.md` (removed paid button, provisioning instead of signup), `docs/TECHNICAL-MANUAL.md` (authentication model).
+- **Docs**: `docs/DEMO-USER-MANUAL.md` (provisioning instead of signup, derived installment state), `docs/TECHNICAL-MANUAL.md` (authentication model), `docs/DESIGN.md` (route inventory without the retired paid route), and `docs/discovery/security-findings.md` (eight entries revalidated closed).
 - **Security**: closes `SEC-01`, `SEC-02`, `SEC-04`, `SEC-14`, `SEC-15`, `SEC-16`, `SEC-17`, `SEC-18`. Leaves `SEC-05` (debug in production), `SEC-06` (cascade), `SEC-11` (timezone), and the hygiene entries to `phase-1b`.
-- **Risk**: closing signup removes a self-service path demo users may rely on; a role-less user cannot read data until an administrator assigns a role.
+- **Risk**: closing signup removes the "Create an account" link from the login page. The demo manual never instructs self-registration — it documents four seeded users — so the documented path is unaffected. **Residual:** a role-less account is not refused on read routes — `/reports/*` and the account list are guarded by `@login_required` only — so the `access-control` scenario "Role is explicit at provisioning" cannot pass until role-based read gating exists. See `design.md` - Open Questions.

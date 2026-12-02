@@ -24,12 +24,12 @@ class UserRoleChoicesTests(TestCase):
         )
         self.assertEqual(User.Role.values, ["ACCOUNT_OFFICER", "MANAGER", "BOARD_MEMBER", "SYSTEM_ADMINISTRATOR"])
 
-    def test_default_role_is_account_officer(self):
-        """A new user defaults to the ACCOUNT_OFFICER role."""
+    def test_new_user_has_no_role(self):
+        """A new user holds no operational role until one is assigned."""
         user = User.objects.create_user(
             username="role-default", password="password123"
         )
-        self.assertEqual(user.role, User.Role.ACCOUNT_OFFICER)
+        self.assertEqual(user.role, "")
 
     def test_system_administrator_role_assignable(self):
         """The SYSTEM_ADMINISTRATOR role can be assigned to a user."""

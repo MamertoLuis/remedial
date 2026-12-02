@@ -59,7 +59,6 @@ paginates (page size noted).
 | `compromise_agreement_update` | `CompromiseAgreementUpdateView` | `compromise_agreement/compromise_agreement_form.html` | Form | — | — | — |
 | `compromise_installment_create` | `CompromiseInstallmentCreateView` | `compromise_agreement/compromise_installment_form.html` | Form | — | — | — |
 | `compromise_installment_update` | `CompromiseInstallmentUpdateView` | `compromise_agreement/compromise_installment_form.html` | Form | — | — | — |
-| `mark_installment_paid` | `mark_installment_paid` | `compromise_agreement/_installment_row.html` (partial) | Action (POST, HTMX) | yes | — | status-changing |
 | `generate_term_sheet_pdf` | `generate_term_sheet_pdf` | PDF export | Export | — | — | — |
 
 ### reporting/urls.py (namespaced `reporting:`)

@@ -215,7 +215,34 @@ edits still trigger the ECL post-save path.
 ## 6. Views, routing, and authorization
 
 All URLs under `/` (account_master), `/admin/` (Django admin),
-`/compromise/`, `/reports/`, `/accounts/` (allauth), `/profile/`. Key routes:
+`/compromise/`, `/reports/`, `/accounts/` (allauth), `/profile/`.
+`/__debug__/` (django-debug-toolbar) and `/debug-meta/` are mounted in every
+environment today; `phase-1b-operational-hardening` makes them development-only.
+
+### 6.1 Authentication model
+
+Authentication is required by default. `LoginRequiredMiddleware`
+(`remedial/settings/base.py`, immediately after `AuthenticationMiddleware`)
+redirects every unauthenticated request to `LOGIN_URL` - `/accounts/login/`,
+provided by allauth - unless the resolved view carries `@login_not_required`.
+The public surface is deliberately small and owned by third parties:
+
+| Public route | Why it is public | Marked by |
+|---|---|---|
+| `account_login`, `account_logout`, `account_signup`, `account_reset_password*`, email confirmation, social callbacks | account entry and recovery | allauth, in its own URLconf |
+| `admin:login` | administrator sign-in | Django admin |
+| static assets | styles and scripts, including those on the sign-in page | not a view at all: WhiteNoise serves them from middleware above the auth stack, and runserver's static handler serves them before the view layer |
+
+A new view is therefore closed until someone adds it to that allowlist, which is
+the intended failure direction. `remedial/urls.py` mounts `admin/`, the
+`account_master` app at `/`, `compromise/`, `accounts/`, `reports/`, and
+`profile/`, and adds no `static()` pattern - so static files stay outside the
+middleware. Adding one would put them behind authentication; the test
+`test_static_files_are_not_routed_through_the_urlconf` fails if that happens.
+
+### 6.2 Route table
+
+Key routes:
 
 | URL name | Purpose | Role gate |
 |---|---|---|
@@ -228,6 +255,7 @@ All URLs under `/` (account_master), `/admin/` (Django admin),
 | `remedial_strategy` actions/approvals (`remedial_strategy.py:203` area) | strategy approval | MANAGER |
 | `reports/*` (5 report views) | portfolio analysis | any authenticated |
 | `api/alerts/*` | alert refresh/ack/resolve/dismiss + rules | any authenticated (user-scoped) |
+| `generate_ecl_provision` | ECL provision write (JSON) | any authenticated, POST only, CSRF required |
 
 **Role gates** (`decorators.py`): `system_admin_required`,
 `officer_required`, `manager_required` wrap `login_required` + strict role

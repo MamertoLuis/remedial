@@ -32,16 +32,14 @@ class CompromiseAgreementForm(forms.ModelForm):
 class CompromiseInstallmentForm(forms.ModelForm):
     class Meta:
         model = CompromiseInstallment
+        # Paid amount, payment date, and paid status are derived from recorded
+        # payment data, never asserted through a form (installment-integrity).
         fields = [
             'compromise_agreement',
             'installment_number',
             'due_date',
             'amount_due',
-            'amount_paid',
-            'payment_date',
-            'status',
         ]
         widgets = {
             'due_date': forms.DateInput(attrs={'type': 'date'}),
-            'payment_date': forms.DateInput(attrs={'type': 'date'}),
         }

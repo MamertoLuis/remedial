@@ -82,7 +82,7 @@ Non-FK relations: `StrategyAssessment.guarantors`/`collaterals` M2M (`account_ma
 
 ## 3. Referential-integrity defect: `CASCADE` across the historical plane
 
-`docs/instructions.md` 6.1 requires `PROTECT` or archival for borrowers, loan accounts, and historical remedial records. Nineteen of the 35 relations are `CASCADE`, and they are precisely the historical ones.
+`docs/instructions.md` 6.1 requires `PROTECT` or archival for borrowers, loan accounts, and historical remedial records. Twenty of the 35 relations are `CASCADE`, and they are precisely the historical ones.
 
 ```
 Borrower
@@ -96,6 +96,7 @@ Borrower
         |     |     +-- StrategyApproval CASCADE             :546
         |     +-- CompromiseAgreement    CASCADE   compromise:31
         |           +-- CompromiseInstallment CASCADE compromise:126
+        +-- CompromiseAgreement     CASCADE   compromise:34 (second parent)
         +-- LitigationEntry         CASCADE   :589
         +-- CollectionActivityLog   CASCADE   :652
         +-- EscalationState         CASCADE   :1368

@@ -10,9 +10,11 @@ class User(AbstractUser):
         BOARD_MEMBER = "BOARD_MEMBER", _("Board Member")
         SYSTEM_ADMINISTRATOR = "SYSTEM_ADMINISTRATOR", _("System Administrator")
 
-    role = models.CharField(
-        max_length=20, choices=Role.choices, default=Role.ACCOUNT_OFFICER
-    )
+    # No default: an account holds no operational role until an administrator
+    # assigns one. Self-service signup is closed (see
+    # ``account_master.adapter.CustomAccountAdapter.is_open_for_signup``), so
+    # every account is provisioned deliberately.
+    role = models.CharField(max_length=20, choices=Role.choices, blank=True)
 
     groups = models.ManyToManyField(
         "auth.Group",

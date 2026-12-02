@@ -25,9 +25,35 @@ See `proposal.md` - Why. Constraints:
 
 ## Decisions
 
-### D1: `PROTECT` on 16 recovery-plane relations; keep `CASCADE` on 3 operational ones
+### D1: `PROTECT` on 17 recovery-plane relations; keep `CASCADE` on 3 operational ones
 
-Convert everything on the recovery plane — borrower, loan, exposure, delinquency, strategy, assessment, action, approval, litigation, collection activity, escalation state, notice, compromise, installment, provision — to `PROTECT`. Retain `CASCADE` with a comment on `AlertRuleRecipient.alert_rule`, `AlertRuleRecipient.user`, and `AlertLog.alert`, which are operational routing/log data with no recovery-history value.
+Convert these 17 relations to `PROTECT` — the complete set, enumerated so the count cannot drift:
+
+| Source model | Field | Target | Citation |
+|---|---|---|---|
+| `LoanAccount` | `borrower` | `Borrower` | `account_master/models.py:146` |
+| `Guarantor` | `account` | `LoanAccount` | `account_master/models.py:224` |
+| `Collateral` | `account` | `LoanAccount` | `account_master/models.py:267` |
+| `Exposure` | `account` | `LoanAccount` | `account_master/models.py:686` |
+| `ECLProvisionHistory` | `exposure` | `Exposure` | `account_master/models.py:813` |
+| `DelinquencyStatus` | `account` | `LoanAccount` | `account_master/models.py:765` |
+| `RemedialStrategy` | `account` | `LoanAccount` | `account_master/models.py:85` |
+| `StrategyAssessment` | `strategy` | `RemedialStrategy` | `account_master/models.py:317` (OneToOne) |
+| `StrategyAction` | `strategy` | `RemedialStrategy` | `account_master/models.py:418` |
+| `StrategyApproval` | `action` | `StrategyAction` | `account_master/models.py:546` |
+| `LitigationEntry` | `account` | `LoanAccount` | `account_master/models.py:589` |
+| `CollectionActivityLog` | `account` | `LoanAccount` | `account_master/models.py:652` |
+| `EscalationState` | `account` | `LoanAccount` | `account_master/models.py:1368` |
+| `Notice` | `account` | `LoanAccount` | `account_master/models.py:1426` |
+| `CompromiseAgreement` | `strategy` | `RemedialStrategy` | `compromise_agreement/models.py:31` |
+| `CompromiseAgreement` | `account` | `LoanAccount` | `compromise_agreement/models.py:34` |
+| `CompromiseInstallment` | `compromise_agreement` | `CompromiseAgreement` | `compromise_agreement/models.py:126` |
+
+Retain `CASCADE` with a comment on `AlertRuleRecipient.alert_rule`, `AlertRuleRecipient.user`, and `AlertLog.alert`, which are operational routing/log data with no recovery-history value.
+
+*Why the list rather than the count:* `data-model-assessment.md` §2 records 20 `CASCADE` relations, but §3's deletion tree omits `CompromiseAgreement.account` (`compromise_agreement/models.py:34`), and the 19/16 figures inherited from that tree are both wrong. Twenty minus the three retained leaves 17 to convert. Naming the relations makes the migration auditable and stops the omission from recurring in the task, the proposal, and the register.
+
+*Why not just the tree:* `CompromiseAgreement.account` is the loan-side twin of the defect §3 calls out for `CompromiseAgreement.strategy` — a financial record destroyed by deleting a non-financial parent. It is the one a family-name summary silently hides.
 
 *Why `PROTECT` over soft-delete flags:* `PROTECT` is enforced by the database and cannot be bypassed from a view, admin action, or shell. Soft delete needs a custom manager on ~20 models and still permits a raw `delete()`.
 

@@ -23,8 +23,6 @@
         </div>
     </div>
 
-    <div id="htmx-error-container" class="app-form-errors" hidden></div>
-
     <!-- Agreement summary -->
     <div class="app-section mt-3">
         <h2 class="app-section-title mb-3">Agreement Details</h2>
@@ -76,26 +74,3 @@
     </div>
 {% endblock %}
 
-{% block extra_js %}
-{% include 'partials/confirm_modal.html' with modal_id='mark-paid-modal' title='Mark installment as paid' message='Confirm that this installment has been fully paid. The payment date will be set to today.' form_action='#' confirm_label='Mark as Paid' %}
-
-<script>
-    document.addEventListener('htmx:afterRequest', function (evt) {
-        var errorContainer = document.getElementById('htmx-error-container');
-        if (evt.detail.failed && errorContainer) {
-            errorContainer.innerHTML = evt.detail.xhr.response;
-            errorContainer.hidden = false;
-            setTimeout(function () { errorContainer.innerHTML = ''; errorContainer.hidden = true; }, 5000);
-        }
-    });
-
-    document.addEventListener('htmx:afterSwap', function (evt) {
-        if (evt.detail.target.id && evt.detail.target.id.startsWith('installment-row-')) {
-            htmx.ajax('GET', '{% url 'compromise_agreement_detail' object.pk %}?summary_only=1', {
-                target: '#agreement-summary',
-                swap: 'innerHTML'
-            });
-        }
-    });
-</script>
-{% endblock %}

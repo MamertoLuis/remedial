@@ -2,6 +2,7 @@
 from datetime import date
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -10,6 +11,11 @@ from account_master.models import Borrower, LoanAccount, Exposure, DelinquencySt
 
 class _ReportFixtures(TestCase):
     def setUp(self):
+        # Reports require an authenticated session (SEC-01).
+        self.user = get_user_model().objects.create_user(
+            username="report-viewer", password="report-viewer-password"
+        )
+        self.client.force_login(self.user)
         self.borrower = Borrower.objects.create(
             borrower_id="B-RPT", full_name="Report Borrower", borrower_type="PERSON",
         )
