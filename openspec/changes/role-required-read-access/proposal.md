@@ -27,7 +27,7 @@ This is the gap `phase-1a-security-access` recorded as unresolved in its `design
 
 ## Impact
 
-- **Code**: `remedial/settings/base.py` (`MIDDLEWARE`), a new middleware module, `account_master/templates/account_master/403.html` (conditional return link), and tests.
+- **Code**: `remedial/settings/base.py` (`MIDDLEWARE`), a new middleware module, `account_master/templates/account_master/403.html` (conditional return link), `account_master/templates/users/profile.html` (the assigned role and the no-role notice), and tests.
 - **Schema**: none. `User.role` already permits an empty value once `phase-1a-security-access` removes the default; no field, choice, or migration changes here.
 - **Specs**: one new capability, one modified capability.
 - **Docs**: `docs/TECHNICAL-MANUAL.md` (the authorization model: authentication, then role presence, then per-surface role checks), `docs/DEMO-USER-MANUAL.md` (a role-less account is a provisioning state, not a usable login).

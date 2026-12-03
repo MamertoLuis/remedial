@@ -4,13 +4,14 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from unittest.mock import patch
 from account_master.models import Borrower, LoanAccount
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
 class DashboardViewTests(TestCase):
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(username='testuser', password='password')
+        self.user = make_user(username='testuser', password='password')
         self.dashboard_url = reverse('dashboard')
         self.search_url = reverse('search')
 
@@ -43,7 +44,7 @@ class DashboardViewTests(TestCase):
 class SearchViewTests(TestCase):
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(username='testuser', password='password')
+        self.user = make_user(username='testuser', password='password')
         self.search_url = reverse('search')
         
         self.borrower = Borrower.objects.create(

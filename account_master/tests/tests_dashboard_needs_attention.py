@@ -7,6 +7,7 @@ from django.core.cache import cache
 
 from account_master.models import Borrower, LoanAccount, Exposure, DelinquencyStatus
 from account_master.services.dashboard_service import DashboardService
+from users.tests.helpers import make_user
 
 
 class NeedsAttentionTests(TestCase):
@@ -18,9 +19,7 @@ class NeedsAttentionTests(TestCase):
     def _make_user():
         from django.contrib.auth import get_user_model
 
-        return get_user_model().objects.create_user(
-            username="needsatt", email="n@example.com", password="pw"
-        )
+        return make_user(username="needsatt", email="n@example.com", password="pw")
 
     def _account(self, loan_id, status, borrower):
         return LoanAccount.objects.create(
@@ -103,9 +102,7 @@ class PortfolioMetricsTests(TestCase):
     def _make_user():
         from django.contrib.auth import get_user_model
 
-        return get_user_model().objects.create_user(
-            username="portmetrics", email="pm@example.com", password="pw"
-        )
+        return make_user(username="portmetrics", email="pm@example.com", password="pw")
 
     def _account(self, loan_id, status, balance):
         account = LoanAccount.objects.create(

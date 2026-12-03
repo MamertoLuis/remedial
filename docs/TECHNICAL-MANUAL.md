@@ -240,22 +240,65 @@ the intended failure direction. `remedial/urls.py` mounts `admin/`, the
 middleware. Adding one would put them behind authentication; the test
 `test_static_files_are_not_routed_through_the_urlconf` fails if that happens.
 
+### 6.1.1 Authorization model
+
+Authentication answers *who is asking*; it does not answer *what they may see*.
+Authorization adds two layers, applied in this order:
+
+1. **Authentication** - `LoginRequiredMiddleware`, described above.
+2. **Role presence** - `RoleRequiredMiddleware` (`account_master/middleware.py`)
+   refuses an authenticated request whose `role` is empty with `403` and the
+   shared forbidden page, before the view runs.
+3. **Role match** - the per-surface decorators in `decorators.py` and the inline
+   checks in `views/delinquency.py` decide *which* role may act on a route. A
+   role-holding account that lacks the required role also receives `403`.
+
+`MIDDLEWARE` order (`remedial/settings/base.py`): `AuthenticationMiddleware` ->
+`LoginRequiredMiddleware` -> `RoleRequiredMiddleware`. An anonymous request is
+redirected to sign-in by the second entry; a signed-in account with no role is
+refused by the third. The reverse order would work too - the role check passes
+anonymous requests through - but this order keeps the redirect as the first
+answer for an unauthenticated client.
+
+The role gate is a presence test, not a validity test: any non-empty `role`
+passes it, including a legacy value outside the current choices. Validating the
+value belongs to the provisioning path and to
+`object-level-authorization-and-maker-checker`.
+
+A `createsuperuser` account holds no role, so it cannot open workspace pages
+until an administrator assigns one. The admin site (`/admin/`) stays reachable,
+which is where that assignment happens. This is deliberate: `is_superuser` is
+break-glass authority for the admin site, not workspace access.
+
+**Exemptions.** The gate is an allowlist - a route added later is closed by
+default. The constants live in `account_master/middleware.py`:
+
+| Constant | Entries | Why |
+|---|---|---|
+| `ALLOWED_URL_MODULES` | `allauth`, `django.contrib.admin` | account entry and recovery; the admin escape hatch for a role-less operator |
+| `ALLOWED_URL_NAMES` | `profile`, `account_logout`, `account_change_password`, `account_reset_password` | the self-service surface: identify the account, read the missing-role notice, change the password, end the session |
+| `ALLOWED_PATH_PREFIXES` | `STATIC_URL`, `MEDIA_URL` | answered above this middleware in every deployed posture; a safety net for a storage backend that routes them |
+
+A role-less account that requests anything else receives `403`. That page links
+to the profile rather than the dashboard, because the dashboard is refused too.
+
 ### 6.2 Route table
 
 Key routes:
 
 | URL name | Purpose | Role gate |
 |---|---|---|
-| `dashboard`, `portfolio_summary`, `account_list`, `borrower_list`, `search` | browsing | any authenticated |
-| `account_detail`, `borrower_detail`, `remedial_strategy_detail`, `escalation_ladder_detail`, `alert_list` | detail | any authenticated |
+| `dashboard`, `portfolio_summary`, `account_list`, `borrower_list`, `search` | browsing | any role-holding account |
+| `account_detail`, `borrower_detail`, `remedial_strategy_detail`, `escalation_ladder_detail`, `alert_list` | detail | any role-holding account |
 | `create_*` / `update_*` (borrower, account, exposure, delinquency) | data entry | SYSTEM_ADMINISTRATOR |
 | `raise_litigation_entry` | litigation raise | ACCOUNT_OFFICER |
 | `litigation_entry_queue`, `decide_litigation_entry` | litigation decision | MANAGER |
 | `approval_queue` (tabs: strategy approvals + litigation) | manager hub | MANAGER |
 | `remedial_strategy` actions/approvals (`remedial_strategy.py:203` area) | strategy approval | MANAGER |
-| `reports/*` (5 report views) | portfolio analysis | any authenticated |
-| `api/alerts/*` | alert refresh/ack/resolve/dismiss + rules | any authenticated (user-scoped) |
-| `generate_ecl_provision` | ECL provision write (JSON) | any authenticated, POST only, CSRF required |
+| `reports/*` (5 report views) | portfolio analysis | any role-holding account |
+| `api/alerts/*` | alert refresh/ack/resolve/dismiss + rules | any role-holding account (user-scoped) |
+| `generate_ecl_provision` | ECL provision write (JSON) | any role-holding account, POST only, CSRF required |
+| `profile`, `account_logout`, password change/reset | self-service | authentication only; role presence not required |
 
 **Role gates** (`decorators.py`): `system_admin_required`,
 `officer_required`, `manager_required` wrap `login_required` + strict role

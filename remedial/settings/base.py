@@ -70,6 +70,12 @@ MIDDLEWARE = [
     # Static files never reach this middleware - WhiteNoise above serves them
     # before the view layer, as does runserver's static handler in development.
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    # Authentication is not authority: an account provisioned without a role is
+    # signed in but holds no access. This gate sits after authentication so an
+    # anonymous request is redirected to sign-in rather than shown a forbidden
+    # page, and after LoginRequiredMiddleware so the two answers stay ordered.
+    # The exemption allowlist lives in `account_master/middleware.py`.
+    "account_master.middleware.RoleRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",

@@ -5,13 +5,14 @@ from account_master.models import Borrower, LoanAccount, RemedialStrategy
 from compromise_agreement.models import CompromiseAgreement, CompromiseInstallment
 from decimal import Decimal
 from datetime import date, timedelta
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
 
 class CompromiseAgreementTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
+        self.user = make_user(
             username="testuser", email="testuser@example.com", password="testpassword"
         )
         self.borrower = Borrower.objects.create(

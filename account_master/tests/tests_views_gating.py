@@ -11,16 +11,14 @@ from django.contrib.auth import get_user_model
 from account_master.decorators import system_admin_required
 from account_master.models import Borrower, LoanAccount, Exposure
 from account_master.services import upsert_borrower, upsert_loan_account, upsert_exposure
+from users.tests.helpers import DEFAULT_TEST_ROLE, make_user
 
 User = get_user_model()
 
 
 def _make_user(username="officer", role=None, **kwargs):
-    user = User.objects.create_user(username=username, password="password123")
-    if role is not None:
-        user.role = role
-        user.save()
-    return user
+    """A role-holding account; every gate in this module needs one."""
+    return make_user(username=username, role=role or DEFAULT_TEST_ROLE, **kwargs)
 
 
 class SystemAdminRequiredDecoratorTests(TestCase):

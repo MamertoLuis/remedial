@@ -7,14 +7,13 @@ from django.test import TestCase
 from django.urls import reverse
 
 from account_master.models import Borrower, LoanAccount, Exposure, DelinquencyStatus
+from users.tests.helpers import make_user
 
 
 class _ReportFixtures(TestCase):
     def setUp(self):
         # Reports require an authenticated session (SEC-01).
-        self.user = get_user_model().objects.create_user(
-            username="report-viewer", password="report-viewer-password"
-        )
+        self.user = make_user(username="report-viewer", password="report-viewer-password")
         self.client.force_login(self.user)
         self.borrower = Borrower.objects.create(
             borrower_id="B-RPT", full_name="Report Borrower", borrower_type="PERSON",

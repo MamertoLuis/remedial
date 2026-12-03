@@ -4,6 +4,7 @@ from django.urls import reverse
 from account_master.models import Alert, Borrower, LoanAccount
 from datetime import date, timedelta
 from decimal import Decimal
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
@@ -13,7 +14,7 @@ class AlertListViewTests(TestCase):
 
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = make_user(
             username="testuser", email="testuser@example.com", password="testpassword"
         )
 
@@ -103,7 +104,7 @@ class BulkAlertRouteTests(TestCase):
 
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = make_user(
             username="bulk-tester", password="bulk-tester-password"
         )
         self.client.force_login(self.user)

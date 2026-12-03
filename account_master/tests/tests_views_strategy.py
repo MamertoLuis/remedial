@@ -8,6 +8,7 @@ from account_master.models import (
     RemedialStrategy,
     CollectionActivityLog,
 )
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
@@ -15,7 +16,7 @@ User = get_user_model()
 class StrategyAndCollectionViewsTest(TestCase):
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(username="testuser", password="password")
+        self.user = make_user(username="testuser", password="password")
 
         self.borrower = Borrower.objects.create(
             borrower_id="B001",

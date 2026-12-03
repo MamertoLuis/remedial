@@ -15,6 +15,7 @@ from account_master.models import (
 )
 from decimal import Decimal
 from datetime import date, timedelta
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
@@ -22,7 +23,7 @@ User = get_user_model()
 class AccountDetailViewTests(TestCase):
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = make_user(
             username="testuser", email="testuser@example.com", password="testpassword"
         )
         self.client.force_login(self.user)

@@ -40,8 +40,12 @@ are created by the **System Administrator** instead:
 5. Keep the invariant the admin enforces: staff status belongs only to the
    System Administrator role.
 
-If you created an account without choosing a role, edit the account and assign
-one before handing out the login.
+If you created an account without choosing a role, it is not a usable login yet:
+the account can sign in, but every workspace page — dashboard, borrowers, loans,
+reports, alerts — answers `403 Access Denied`. The only pages it can open are its
+profile, which states that no role is assigned, and the sign-out link. Treat a
+role-less account as a provisioning state: go back to the user's page, assign a
+role, and only then hand out the login.
 
 > If you are the person hosting the demo, see **Section 8** for how to (re)seed
 > the database and reset passwords.

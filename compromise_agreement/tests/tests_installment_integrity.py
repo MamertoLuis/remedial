@@ -13,6 +13,7 @@ from django.urls import reverse
 from account_master.models import Borrower, LoanAccount, RemedialStrategy
 from compromise_agreement.forms import CompromiseInstallmentForm
 from compromise_agreement.models import CompromiseAgreement, CompromiseInstallment
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
@@ -20,7 +21,7 @@ User = get_user_model()
 class InstallmentIntegrityTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_user(
+        cls.user = make_user(
             username="installment-tester", password="installment-tester-password"
         )
         borrower = Borrower.objects.create(

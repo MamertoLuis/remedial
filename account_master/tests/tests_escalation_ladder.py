@@ -41,6 +41,7 @@ from account_master.services.escalation_service import (
     sync_pause_state,
 )
 from compromise_agreement.models import CompromiseAgreement
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
@@ -554,7 +555,7 @@ class EscalationViewTests(TestCase):
 
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(username="officer", password="password")
+        self.user = make_user(username="officer", password="password")
         self.client.force_login(self.user)
         self.account = _account(status="PAST_DUE")
         self.ladder_url = reverse(

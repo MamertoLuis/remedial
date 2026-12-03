@@ -28,6 +28,7 @@ from account_master.models import (
     RemedialStrategy,
 )
 from compromise_agreement.models import CompromiseAgreement, CompromiseInstallment
+from users.tests.helpers import make_user
 
 User = get_user_model()
 
@@ -294,7 +295,7 @@ class ForgedRequestTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.fixture = create_banking_fixture()
-        cls.user = User.objects.create_user(
+        cls.user = make_user(
             username="security-fixture", password="security-fixture-password"
         )
 
