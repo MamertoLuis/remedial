@@ -25,6 +25,20 @@ When debug is disabled, the system SHALL NOT expose the debug toolbar, any debug
 - **WHEN** the application runs with debug enabled
 - **THEN** the developer-facing debug surfaces MAY be used
 
+### Requirement: Production inherits the security middleware
+
+The production settings module SHALL derive its middleware chain and app registry from the base settings, removing only development-only entries, so that an authentication or role-presence gate added to the base cannot be absent from a production deployment.
+
+#### Scenario: Production carries both gates
+
+- **WHEN** the production settings module is loaded
+- **THEN** its `MIDDLEWARE` SHALL contain the authentication gate and the role-presence gate, in that order
+
+#### Scenario: Filtering, not re-declaring
+
+- **WHEN** a middleware is added to the base chain
+- **THEN** the production chain SHALL include it without an edit to the production settings module
+
 ### Requirement: No credentials in the repository
 
 The repository SHALL NOT contain credentials, keys, or passwords in source, templates, or configuration files. Every secret SHALL be read from the environment, and a missing required secret SHALL cause startup to fail rather than fall back to a default.
