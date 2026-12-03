@@ -35,4 +35,4 @@
 - Apply only after `phase-1a-security-access` is archived: that change makes an empty role reachable and installs the authentication middleware this gate sits behind.
 - Before deploying, run `User.objects.filter(role="").values_list("username", flat=True)` against the target database and assign a role to every account that needs workspace access.
 - Archive the change after review and a smoke test of a role-less sign-in (profile only), an administrator assigning a role, and that account then reading a report.
-- Update the `phase-1a-security-access` design Open Questions entry to point at this change as the resolution of the role-less read-access gap.
+- Done: `phase-1a-security-access` `design.md` D7 records this change as the resolution of the role-less read-access gap, and `docs/discovery/refactoring-roadmap.md` orders this change as `[1a.1]` between `[1a]` and `[1b]`.

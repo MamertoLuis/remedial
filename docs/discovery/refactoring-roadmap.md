@@ -11,16 +11,18 @@ No change in this roadmap may start until every change listed in its **Depends o
 ```
   [1a] phase-1a-security-access
         |
-        +--> [1b] phase-1b-operational-hardening
+        +--> [1a.1] role-required-read-access
         |         |
-        |         +--> [2] data-integrity-constraints-and-snapshots
+        |         +--> [1b] phase-1b-operational-hardening
         |                   |
-        |                   v
-        |              [3] payment-transaction-foundation
-        |                   |
-        |                   +--> [6] reporting-kpi-standardization
-        |                   |
-        |                   +--> [5] business-logic-service-extraction
+        |                   +--> [2] data-integrity-constraints-and-snapshots
+        |                             |
+        |                             v
+        |                        [3] payment-transaction-foundation
+        |                             |
+        |                             +--> [6] reporting-kpi-standardization
+        |                             |
+        |                             +--> [5] business-logic-service-extraction
         |
         +--> [4] object-level-authorization-and-maker-checker
                   |
@@ -30,7 +32,7 @@ No change in this roadmap may start until every change listed in its **Depends o
                        [7] institution-configuration-and-connector-abstraction
 ```
 
-`[1a]` and `[1b]` are the two halves of Phase 1: `[1a]` closes the access plane with no schema redesign, `[1b]` carries the migrations and settings surgery. `[1b]` needs `[1a]`. `[2]` needs `[1b]` because the retention and `on_delete` work reshapes the same models. `[4]` needs only `[1a]`. `[5]` needs `[3]` and `[4]`. `[6]` needs `[3]` because recovery and collection-efficiency metrics require payment transactions. `[7]` is last because it touches every layer `[1a]`-`[6]` reshape.
+`[1a]` and `[1b]` are the two halves of Phase 1: `[1a]` closes the access plane with no schema redesign, `[1b]` carries the migrations and settings surgery. `[1a.1]` is the role-presence gate the access plane leaves open; it sits between them because both it and `[1b]` edit `MIDDLEWARE` in `remedial/settings/base.py`. `[1b]` needs `[1a.1]`, which needs `[1a]`. `[2]` needs `[1b]` because the retention and `on_delete` work reshapes the same models. `[4]` needs only `[1a]`. `[5]` needs `[3]` and `[4]`. `[6]` needs `[3]` because recovery and collection-efficiency metrics require payment transactions. `[7]` is last because it touches every layer `[1a]`-`[6]` reshape.
 
 ---
 
@@ -52,19 +54,47 @@ No change in this roadmap may start until every change listed in its **Depends o
 
 **Security implications.** Closes the two CRITICAL access clusters and four further entries. Residual: any authenticated user with a role still sees all accounts until change 4 adds scoping.
 
-**Testing requirements.** Anonymous access to every data route returns redirect/403; forged `HX-Request` POST does nothing; CSRF-less POST to the ECL endpoint returns 403; registration route creates no user; role-less user is refused; form POST of `amount_paid` is ignored; `reverse()` for each bulk alert route.
+**Testing requirements.** Anonymous access to every data route returns redirect/403; forged `HX-Request` POST does nothing; CSRF-less POST to the ECL endpoint returns 403; registration route creates no user; an account created without a role stores an empty role (its refusal on a data route is asserted by `[1a.1]`); form POST of `amount_paid` is ignored; `reverse()` for each bulk alert route.
 
 **Acceptance criteria.** `make audit` green; `grep -rn "test_exempt_hx\|mark_installment_paid" .` returns no source hits; `/reports/` requires login; every bulk alert name resolves; eight register entries revalidate closed.
 
-**Dependencies.** None. Must archive before `[1b]`.
+**Dependencies.** None. Must archive before `[1a.1]`, which must archive before `[1b]`.
 
 **Risks and rollback.** Risk: global middleware locks out admin login or static assets. Mitigation: explicit allowlist and a reachability test for each. Rollback: revert the middleware and adapter together; reverse the two migrations.
 
 ---
 
+## 1a.1. `role-required-read-access`
+
+**Phase:** 1 · **Closes:** — (residual of SEC-16) · **Depends on:** 1a
+
+**Problem statement.** `[1a]` removes the `ACCOUNT_OFFICER` default from `User.role`, so an administrator who provisions an account without naming a role produces an authenticated user whose role is empty. Nothing refuses that user: every workspace route is guarded by authentication alone, so an account holding no authority can read the entire book.
+
+**Business justification.** Part 7.2 and 7.3 assume a role is what authorizes access; authentication without an assigned role satisfies the letter of `[1a]` and none of its intent. The gate is also what keeps `is_active` from being the only way to park an unprovisioned account.
+
+**Scope.** A middleware refusing an authenticated request whose role is empty, with an explicit allowlist for the self-service account surface and the `allauth` and admin packages; the profile page shows the assigned role or states that none is assigned; the forbidden page links to the profile rather than a workspace page when the refusal is role-less; fixture adaptation. Not in scope: which role may read which surface (change 4), object scoping (change 4), and any schema change.
+
+**Affected applications and files.** `remedial/settings/base.py` (`MIDDLEWARE`), a new `account_master/middleware.py`, `account_master/templates/account_master/403.html`, the profile template, and tests.
+
+**Proposed technical solution.** `RoleRequiredMiddleware` placed after `AuthenticationMiddleware` and `LoginRequiredMiddleware`, with one commented allowlist entry per exempted prefix; the denial reuses the shared forbidden page with `required_roles="an assigned role"`.
+
+**Data migration implications.** None. `User.role` already accepts an empty value after `[1a]`; `makemigrations --check` must stay clean.
+
+**Security implications.** Closes the residual access gap left by SEC-16 now that the default role is gone. Leaves SEC-08 — role-only authorization with no object scoping — to change 4.
+
+**Testing requirements.** A role-less authenticated request to each route family returns 403 and renders no record; the profile page returns 200 and states that no role is assigned; sign-out and static assets stay reachable; an ACCOUNT_OFFICER still reads a report; a BOARD_MEMBER still opens a strategy list and a strategy detail page.
+
+**Acceptance criteria.** `make audit` green; no route outside the middleware allowlist is exempt; a role-less refusal links only to the profile page; `makemigrations --check` clean.
+
+**Dependencies.** `[1a]` archived first: it makes an empty role reachable and installs the authentication default this gate sits behind.
+
+**Risks and rollback.** Risk: a deployment that provisions users without a role locks them out. Mitigation: the forbidden page states that an assigned role is required, and the deployment note in `phase-1a` names the query that finds such accounts. Rollback: remove the middleware from `MIDDLEWARE`; no data changes either way.
+
+---
+
 ## 1b. `phase-1b-operational-hardening`
 
-**Phase:** 1 · **Closes:** SEC-05, SEC-06, SEC-11, SEC-19, SEC-20, SEC-23, SEC-24 · **Depends on:** 1a
+**Phase:** 1 · **Closes:** SEC-05, SEC-06, SEC-11, SEC-19, SEC-20, SEC-23, SEC-24 · **Depends on:** 1a.1
 
 **Problem statement.** Debug routes and the toolbar are wired into production settings (SEC-05); deleting one borrower cascades away the entire recovery history (SEC-06); banking dates are derived from UTC (SEC-11); and unused broker/API dependencies, ungated sample-data commands, no lint gate, and a stale governance document round out the hygiene entries (SEC-19, SEC-20, SEC-23, SEC-24).
 
@@ -84,7 +114,7 @@ No change in this roadmap may start until every change listed in its **Depends o
 
 **Acceptance criteria.** `make audit` green including lint; deleting a borrower with history fails; archived borrower disappears from active lists but remains readable; the seven register entries revalidate closed; `uv tree` has no broker stack.
 
-**Dependencies.** `[1a]` archived first, because both edit `remedial/urls.py` and `account_master/urls.py` and the review surfaces should not overlap.
+**Dependencies.** `[1a.1]` archived first, because both edit `MIDDLEWARE` in `remedial/settings/base.py`, and `[1a.1]` itself requires `[1a]` archived.
 
 **Risks and rollback.** Risk: `PROTECT` breaks fixtures and delete flows. Mitigation: archive instead of delete, update fixtures, keep the gating tests as the detector. Rollback: reverse the migrations and settings together; destructive deletes return only on revert.
 
@@ -275,6 +305,7 @@ Every register entry is assigned exactly one closing change:
 | Change | SEC ids |
 |---|---|
 | `phase-1a-security-access` | 01, 02, 04, 14, 15, 16, 17, 18 |
+| `role-required-read-access` | — (residual of SEC-16) |
 | `phase-1b-operational-hardening` | 05, 06, 11, 19, 20, 23, 24 |
 | `data-integrity-constraints-and-snapshots` | 07, 09 |
 | `payment-transaction-foundation` | 10, 21 |
