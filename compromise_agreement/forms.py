@@ -1,6 +1,5 @@
 from django import forms
 from .models import CompromiseAgreement, CompromiseInstallment
-from account_master.models import RemedialStrategy
 
 class CompromiseAgreementForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):

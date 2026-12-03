@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from account_master.models import Borrower, LoanAccount, DelinquencyStatus
 from account_master.services.classification import (
     derive_aging_bucket,
@@ -65,7 +66,7 @@ class Command(BaseCommand):
             DelinquencyStatus.objects.filter(account=account).delete()
 
             # Create 10 dummy delinquency records for each account
-            base_date = date.today() - timedelta(
+            base_date = timezone.localdate() - timedelta(
                 days=60
             )  # Start further back to simulate delinquency progression
             current_dpd = 0

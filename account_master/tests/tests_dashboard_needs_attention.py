@@ -17,7 +17,6 @@ class NeedsAttentionTests(TestCase):
 
     @staticmethod
     def _make_user():
-        from django.contrib.auth import get_user_model
 
         return make_user(username="needsatt", email="n@example.com", password="pw")
 
@@ -100,7 +99,6 @@ class PortfolioMetricsTests(TestCase):
 
     @staticmethod
     def _make_user():
-        from django.contrib.auth import get_user_model
 
         return make_user(username="portmetrics", email="pm@example.com", password="pw")
 

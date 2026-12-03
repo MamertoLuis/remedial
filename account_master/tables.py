@@ -1,6 +1,4 @@
 import django_tables2 as tables
-from django.urls import reverse
-from urllib.parse import urlencode
 from .models import (
     LoanAccount,
     CollectionActivityLog,

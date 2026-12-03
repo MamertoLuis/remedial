@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -23,7 +22,7 @@ def raise_litigation_entry(request, loan_id):
         form = LitigationEntryForm(request.POST)
         if form.is_valid():
             try:
-                entry = litigation_service.raise_litigation_entry(
+                litigation_service.raise_litigation_entry(
                     account=account,
                     strategy_type=form.cleaned_data["strategy_type"],
                     start_date=form.cleaned_data["start_date"],

@@ -267,7 +267,7 @@ class CompromiseAgreementTests(TestCase):
             status="PAID",
         )
 
-        initial_installment_count = CompromiseInstallment.objects.count()
+        CompromiseInstallment.objects.count()
 
         update_url = reverse(
             "compromise_agreement_update", kwargs={"pk": self.compromise_agreement.pk}
@@ -286,6 +286,7 @@ class CompromiseAgreementTests(TestCase):
             "rescission_clause_flag": False,
             "status": "ACTIVE",
         }
+        initial_installment_count = CompromiseInstallment.objects.count()
         response = self.client.post(update_url, post_data)
 
         self.assertEqual(response.status_code, 302)
@@ -306,7 +307,7 @@ class CompromiseAgreementTests(TestCase):
         """Test that installment regeneration works when no installments have been paid."""
         self.client.force_login(self.user)
 
-        initial_installment_count = CompromiseInstallment.objects.count()
+        CompromiseInstallment.objects.count()
 
         update_url = reverse(
             "compromise_agreement_update", kwargs={"pk": self.compromise_agreement.pk}

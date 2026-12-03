@@ -14,7 +14,6 @@ are the guard against a middleware that is too broad.
 """
 
 from datetime import date
-from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase

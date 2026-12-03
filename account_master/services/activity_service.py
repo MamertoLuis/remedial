@@ -1,11 +1,8 @@
-from django.db.models import Q, F
 from django.utils import timezone
 from datetime import timedelta, datetime
 import logging
 
 from ..models import (
-    LoanAccount,
-    Borrower,
     DelinquencyStatus,
     RemedialStrategy,
     CollectionActivityLog,

@@ -1,5 +1,4 @@
 from django.test import TestCase
-from django.utils import timezone
 import datetime
 from decimal import Decimal
 from account_master.models import Borrower, LoanAccount, CollectionActivityLog
@@ -116,7 +115,7 @@ class CollectionActivityLogModelTest(TestCase):
         self.assertEqual(self.activity.promise_to_pay_amount, Decimal("500.00"))
 
     def test_activity_str(self):
-        expected_str = f"Call on 2023-03-01 for L002"
+        expected_str = "Call on 2023-03-01 for L002"
         self.assertEqual(str(self.activity), expected_str)
 
     def test_activity_update(self):

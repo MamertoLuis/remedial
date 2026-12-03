@@ -144,7 +144,12 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = "UTC"
+# Banking dates are Philippine dates. `USE_TZ = True` stores UTC instants, which
+# are correct and left untouched; only the calendar date derived from them was
+# wrong while this said UTC - a record created at 17:00 PHT landed on the
+# previous day. Dates are derived in the Asia/Manila calendar, never the
+# server's configured timezone.
+TIME_ZONE = "Asia/Manila"
 
 USE_I18N = True
 

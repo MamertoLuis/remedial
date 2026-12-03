@@ -28,6 +28,19 @@ class AuditableModel(models.Model):
         abstract = True
 
 
+class NonArchivedManager(models.Manager):
+    """Default manager: active records only.
+
+    Archived records remain stored and readable through ``all_objects`` for
+    audit and reporting; they leave the operational lists ``objects`` feeds.
+    Filtering in the default manager means a query written later is active-only
+    by default, so a forgotten filter hides nothing by accident.
+    """
+
+    def get_queryset(self):
+        return super().get_queryset().filter(archived_at__isnull=True)
+
+
 class Borrower(AuditableModel):
     BORROWER_TYPE_CHOICES = [
         ("PERSON", "Person"),
@@ -53,6 +66,19 @@ class Borrower(AuditableModel):
     borrower_group = models.CharField(
         max_length=100, default=None, null=True, blank=True
     )
+
+    #: Null while the borrower is active. Deleting a borrower with accounts is
+    #: refused by ``PROTECT``, so removal from active servicing is archival:
+    #: the row and all dependent history stay readable through ``all_objects``.
+    archived_at = models.DateTimeField(null=True, blank=True)
+
+    objects = NonArchivedManager()
+    all_objects = models.Manager()
+
+    def archive(self):
+        """Retain this borrower and its history; remove it from active lists."""
+        self.archived_at = timezone.now()
+        self.save()
 
     def __str__(self):
         return str(self.full_name)
@@ -82,7 +108,7 @@ class RemedialStrategy(AuditableModel):
 
     strategy_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        "LoanAccount", on_delete=models.CASCADE, related_name="remedial_strategies"
+        "LoanAccount", on_delete=models.PROTECT, related_name="remedial_strategies"
     )
     strategy_type = models.CharField(max_length=50, choices=STRATEGY_TYPE_CHOICES)
     strategy_start_date = models.DateField()
@@ -143,7 +169,7 @@ class LoanAccount(AuditableModel):
     ]
 
     loan_id = models.CharField(max_length=20, primary_key=True)
-    borrower = models.ForeignKey(Borrower, on_delete=models.CASCADE)
+    borrower = models.ForeignKey(Borrower, on_delete=models.PROTECT)
     booking_date = models.DateField()
     maturity_date = models.DateField()
     original_principal = models.DecimalField(max_digits=15, decimal_places=2)
@@ -152,6 +178,14 @@ class LoanAccount(AuditableModel):
     loan_security = models.CharField(
         max_length=10, choices=LOAN_SECURITY_CHOICES, default="UNSECURED"
     )
+
+    #: Null while the account is active. Same rule as ``Borrower``: history is
+    #: protected at the database level, so an inactive account is archived, not
+    #: deleted.
+    archived_at = models.DateTimeField(null=True, blank=True)
+
+    objects = NonArchivedManager()
+    all_objects = models.Manager()
     account_officer_id = models.CharField(max_length=20, blank=True)
     status = models.CharField(
         max_length=20, choices=LOAN_STATUS_CHOICES, default="PERFORMING"
@@ -221,7 +255,7 @@ class Guarantor(AuditableModel):
 
     guarantor_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="guarantors"
+        LoanAccount, on_delete=models.PROTECT, related_name="guarantors"
     )
     full_name = models.CharField(max_length=200)
     identity = models.CharField(
@@ -264,7 +298,7 @@ class Collateral(AuditableModel):
 
     collateral_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="collaterals"
+        LoanAccount, on_delete=models.PROTECT, related_name="collaterals"
     )
     description = models.TextField()
     collateral_type = models.CharField(
@@ -314,7 +348,7 @@ class StrategyAssessment(AuditableModel):
 
     assessment_id = models.AutoField(primary_key=True)
     strategy = models.OneToOneField(
-        RemedialStrategy, on_delete=models.CASCADE, related_name="assessment"
+        RemedialStrategy, on_delete=models.PROTECT, related_name="assessment"
     )
     as_of_date = models.DateField()
     officer_rationale = models.TextField()
@@ -415,7 +449,7 @@ class StrategyAction(AuditableModel):
         related_name="instances",
     )
     strategy = models.ForeignKey(
-        RemedialStrategy, on_delete=models.CASCADE, related_name="actions"
+        RemedialStrategy, on_delete=models.PROTECT, related_name="actions"
     )
     status = models.CharField(
         max_length=20, choices=ActionStatus.choices, default=ActionStatus.SELECTED
@@ -512,7 +546,7 @@ class StrategyAction(AuditableModel):
         self.outcome = outcome
         if assignee:
             self.assignee = assignee
-        self.executed_on = executed_on or timezone.now().date()
+        self.executed_on = executed_on or timezone.localdate()
         self.save(
             update_fields=["status", "outcome", "assignee", "executed_on", "updated_at"]
         )
@@ -543,7 +577,7 @@ class StrategyApproval(AuditableModel):
 
     approval_id = models.AutoField(primary_key=True)
     action = models.ForeignKey(
-        StrategyAction, on_delete=models.CASCADE, related_name="approvals"
+        StrategyAction, on_delete=models.PROTECT, related_name="approvals"
     )
     approver = models.ForeignKey(
         get_user_model(),
@@ -586,7 +620,7 @@ class LitigationEntry(AuditableModel):
 
     litigation_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="litigation_entries"
+        LoanAccount, on_delete=models.PROTECT, related_name="litigation_entries"
     )
     strategy_type = models.CharField(
         max_length=50, choices=RemedialStrategy.STRATEGY_TYPE_CHOICES
@@ -649,7 +683,7 @@ class CollectionActivityLog(AuditableModel):
 
     activity_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="collection_activities"
+        LoanAccount, on_delete=models.PROTECT, related_name="collection_activities"
     )
     action = models.ForeignKey(
         StrategyAction,
@@ -683,7 +717,7 @@ class Exposure(AuditableModel):
 
     exposure_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="exposures"
+        LoanAccount, on_delete=models.PROTECT, related_name="exposures"
     )
 
     as_of_date = models.DateField()
@@ -762,7 +796,7 @@ class DelinquencyStatus(AuditableModel):
 
     delinquency_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="delinquency_statuses"
+        LoanAccount, on_delete=models.PROTECT, related_name="delinquency_statuses"
     )
 
     as_of_date = models.DateField()
@@ -810,7 +844,7 @@ class ECLProvisionHistory(AuditableModel):
 
     # Link to snapshot, not just account
     exposure = models.ForeignKey(
-        "Exposure", on_delete=models.CASCADE, related_name="provision_history"
+        "Exposure", on_delete=models.PROTECT, related_name="provision_history"
     )
 
     as_of_date = (
@@ -1003,7 +1037,7 @@ class Alert(AuditableModel):
             self.Status.DISMISSED,
         ]:
             return False
-        return self.due_date < timezone.now().date()
+        return self.due_date < timezone.localdate()
 
     def is_expired(self):
         """Check if alert has expired."""
@@ -1241,8 +1275,8 @@ class AlertRuleRecipient(models.Model):
     Intermediate model for AlertRule and User ManyToMany relationship.
     """
 
-    alert_rule = models.ForeignKey(AlertRule, on_delete=models.CASCADE)
-    user = models.ForeignKey("users.User", on_delete=models.CASCADE)
+    alert_rule = models.ForeignKey(AlertRule, on_delete=models.CASCADE)  # CASCADE retained: operational routing/log data, not recovery history.
+    user = models.ForeignKey("users.User", on_delete=models.CASCADE)  # CASCADE retained: operational routing/log data, not recovery history.
 
     class Meta:
         unique_together = ("alert_rule", "user")
@@ -1259,7 +1293,7 @@ class AlertLog(AuditableModel):
     log_id = models.AutoField(primary_key=True)
     alert = models.ForeignKey(
         Alert,
-        on_delete=models.CASCADE,
+        on_delete=models.CASCADE,  # CASCADE retained: operational routing/log data, not recovery history.
         related_name="logs",
         help_text=_("Related alert"),
     )
@@ -1365,7 +1399,7 @@ class EscalationState(AuditableModel):
 
     escalation_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="escalation_states"
+        LoanAccount, on_delete=models.PROTECT, related_name="escalation_states"
     )
     current_stage = models.ForeignKey(
         EscalationStage,
@@ -1423,7 +1457,7 @@ class Notice(AuditableModel):
 
     notice_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="notices"
+        LoanAccount, on_delete=models.PROTECT, related_name="notices"
     )
     stage = models.ForeignKey(
         EscalationStage,

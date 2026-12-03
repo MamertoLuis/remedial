@@ -23,13 +23,18 @@ css:
 	$(TAILWIND_BIN) -i $(CSS_IN) -o $(CSS_OUT) --minify
 	@echo "CSS compiled to $(CSS_OUT)"
 
-.PHONY: check test audit css
+.PHONY: check lint test audit css
 
 check:
 	uv run python manage.py check
 
+lint:
+	uv run ruff check .
+
 test:
 	uv run python manage.py test
 
-audit: check test
-	@echo "AUDIT PASSED: all system checks and tests succeeded."
+# The delivery gate: system check, then the correctness lint, then the full
+# suite. Lint runs before tests so a defect it catches fails fast.
+audit: check lint test
+	@echo "AUDIT PASSED: all system checks, lint, and tests succeeded."

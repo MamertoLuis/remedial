@@ -1,12 +1,12 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from account_master.models import LoanAccount, DelinquencyStatus
 from account_master.services.classification import (
     derive_aging_bucket,
     derive_classification,
     derive_status,
 )
-from datetime import date
 
 
 class Command(BaseCommand):
@@ -15,7 +15,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         self.stdout.write(self.style.SUCCESS('Starting daily delinquency update process...'))
-        today = date.today()
+        today = timezone.localdate()
 
         # Get accounts that could potentially need a DPD update.
         accounts_to_update = LoanAccount.objects.filter(

@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from account_master.models import LoanAccount, CollectionActivityLog
-from datetime import date, timedelta
+from datetime import timedelta
 import random
 
 class Command(BaseCommand):
@@ -20,7 +21,7 @@ class Command(BaseCommand):
 
             # Create 5-15 dummy collection activities for each account
             num_activities = random.randint(5, 15)
-            base_date = date.today() - timedelta(days=90) # Start activities from 90 days ago
+            base_date = timezone.localdate() - timedelta(days=90) # Start activities from 90 days ago
 
             for i in range(num_activities):
                 activity_date = base_date + timedelta(days=random.randint(1, 90))

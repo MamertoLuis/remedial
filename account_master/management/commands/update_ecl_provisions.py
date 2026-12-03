@@ -1,5 +1,4 @@
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
 
 from account_master.models import LoanAccount
 from account_master.services import update_ecl_provision_for_account

@@ -1,5 +1,4 @@
 from django.test import TestCase
-from django.utils import timezone
 from django.db.utils import IntegrityError
 import datetime
 from decimal import Decimal
@@ -92,7 +91,7 @@ class RemedialStrategyModelTest(TestCase):
         )
 
         # Create a new active strategy
-        strategy2 = RemedialStrategy.objects.create(
+        RemedialStrategy.objects.create(
             account=self.account,
             strategy_type="Restructuring",
             strategy_start_date=datetime.date(2023, 7, 1),
@@ -141,7 +140,7 @@ class RemedialStrategyModelTest(TestCase):
         # The save method automatically cancels other active strategies,
         # so we can't easily trigger the constraint by just calling create().
         # We need to use bulk_create or update to bypass the save method.
-        strategy1 = RemedialStrategy.objects.create(
+        RemedialStrategy.objects.create(
             account=self.account,
             strategy_type="Intensive Collection",
             strategy_start_date=datetime.date(2023, 6, 1),

@@ -1,19 +1,16 @@
-from django.db.models import Q, Count, Sum, Max
+from django.db.models import Q, Count, Max
 from django.utils import timezone
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
-from django.db import transaction
-from datetime import timedelta, date
+from datetime import timedelta
 import logging
 
 from ..models import (
     Alert,
     AlertRule,
-    AlertLog,
     LoanAccount,
     DelinquencyStatus,
     Exposure,
-    CollectionActivityLog,
 )
 from compromise_agreement.models import CompromiseAgreement
 from ..services.dashboard_service import DashboardService
@@ -213,7 +210,7 @@ class AlertService:
                     total_overdue=Count(
                         "alert_id",
                         filter=Q(
-                            due_date__lt=timezone.now().date(),
+                            due_date__lt=timezone.localdate(),
                             status__in=["NEW", "ACKNOWLEDGED"],
                         ),
                     ),
@@ -552,7 +549,7 @@ class AlertService:
         # Get active agreements with approaching deadlines
         upcoming_agreements = CompromiseAgreement.objects.filter(
             status="ACTIVE",
-            first_payment_date__lte=timezone.now().date()
+            first_payment_date__lte=timezone.localdate()
             + timedelta(days=int(rule.condition_value)),
         ).select_related("account", "account__borrower")
 
@@ -717,7 +714,7 @@ class AlertService:
         from ..models import EscalationState
 
         alerts = []
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         overdue_states = (
             EscalationState.objects.filter(

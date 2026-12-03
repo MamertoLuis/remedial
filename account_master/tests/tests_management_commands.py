@@ -8,6 +8,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.management import call_command
+
+from account_master.management import dev as dev_commands
 from django.core.cache import cache
 from django.test import TestCase
 
@@ -54,7 +56,7 @@ class LegacyCommandsDerivationTests(TestCase):
 
     def test_load_dummy_uses_shared_derivation(self):
         account = self._account("CMD002", "PERFORMING")
-        call_command("load_dummy_delinquency", verbosity=0)
+        dev_commands.call("load_dummy_delinquency", verbosity=0)
         rows = DelinquencyStatus.objects.filter(account=account)
         self.assertTrue(rows.exists())
         for row in rows:

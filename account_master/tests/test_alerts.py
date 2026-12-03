@@ -1,14 +1,10 @@
-from django.test import TestCase, Client, RequestFactory
-from django.urls import reverse
+from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from account_master.models import (
     Borrower,
     LoanAccount,
-    Exposure,
     DelinquencyStatus,
-    RemedialStrategy,
-    CollectionActivityLog,
     Alert,
     AlertRule,
     AlertLog,
@@ -723,7 +719,7 @@ class AlertAPITests(TestCase):
     def test_api_unauthenticated(self):
         """Test that API endpoints require authentication."""
         # Create test alert
-        alert = Alert.objects.create(
+        Alert.objects.create(
             alert_type=Alert.AlertType.INFO,
             title="Test Alert",
             message="This is a test alert",

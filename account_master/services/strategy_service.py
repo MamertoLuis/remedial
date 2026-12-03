@@ -310,7 +310,7 @@ def execute_action_and_log_activity(
     account = action.strategy.account
     activity = CollectionActivityLog.objects.create(
         account=account,
-        activity_date=executed or timezone.now().date(),
+        activity_date=executed or timezone.localdate(),
         activity_type=activity_type,
         remarks=remarks,
         action=action,

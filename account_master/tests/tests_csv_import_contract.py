@@ -14,7 +14,7 @@ from unittest import mock
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from account_master.models import Borrower, DelinquencyStatus, Exposure, LoanAccount
+from account_master.models import Borrower, Exposure, LoanAccount
 from account_master.services import csv_import
 from account_master.services.iaccs import dpd as iaccs_dpd
 from account_master.services.iaccs import mapper

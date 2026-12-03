@@ -2,7 +2,6 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
-from django.db import transaction
 from ..models import (
     LoanAccount,
     Exposure,
@@ -116,7 +115,6 @@ def update_ecl_provision_for_account(
         account: LoanAccount to update provisions for
         as_of_date: Specific date to update (if None, updates all dates)
     """
-    from ..models import DelinquencyStatus, Exposure, ECLProvisionHistory
 
     # Get all delinquency statuses for the account
     delinquencies = DelinquencyStatus.objects.filter(account=account)

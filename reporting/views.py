@@ -1,13 +1,11 @@
 from django.shortcuts import render
 from django.utils import timezone
-from django.db.models import Sum, Count, Max, Subquery, OuterRef, Min, F
+from django.db.models import Sum, Subquery, OuterRef
 from django.db.models.functions import Coalesce
 from decimal import Decimal
 from account_master.models import (
     LoanAccount,
     Exposure,
-    DelinquencyStatus,
-    RemedialStrategy,
 )
 
 
@@ -303,7 +301,6 @@ def loan_officer_performance_summary(request):
     # Get current month start and end dates
     now = timezone.now()
     current_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    current_month_end = now
 
     # Get unique account officers from LoanAccount
     officers = (

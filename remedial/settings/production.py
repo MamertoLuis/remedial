@@ -62,18 +62,17 @@ ACCOUNT_DEFAULT_HTTP_PROTOCOL = env.str(
 
 ACCOUNT_ADAPTER = "account_master.adapter.CustomAccountAdapter"
 
-# Add WhiteNoise middleware
-MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
-    "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.messages.middleware.MessageMiddleware",
-    "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "allauth.account.middleware.AccountMiddleware",
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
-]
+# Derive the middleware chain from base instead of re-declaring it. The copy
+# that used to live here is what let phase-1a's login gate and phase-1a.1's
+# role gate go missing: base gained two middlewares and this list silently kept
+# the old shape, leaving production unauthenticated while development was
+# green. Filtering the debug toolbar is the only production difference, so
+# every future base middleware reaches production with no edit here.
+DEBUG_TOOLBAR_MIDDLEWARE = "debug_toolbar.middleware.DebugToolbarMiddleware"
+MIDDLEWARE = [m for m in MIDDLEWARE if m != DEBUG_TOOLBAR_MIDDLEWARE]
+
+# Same rule for the app registry: production inherits base and removes only the
+# development-only app, so a package added to base cannot go missing here.
+INSTALLED_APPS = [app for app in INSTALLED_APPS if app != "debug_toolbar"]
 
 print("🔥 USING PRODUCTION SETTINGS 🔥")

@@ -1,11 +1,9 @@
 from django.urls import path
 from account_master import views
-from account_master.views.debug import debug_meta
 from account_master.views import alerts_api
 from account_master.views import alert_list
 
 urlpatterns = [
-    path("debug-meta/", debug_meta),
     path("", views.dashboard, name="dashboard"),
     path("portfolio/", views.portfolio_summary, name="portfolio_summary"),
     path("accounts/", views.account_list, name="account_list"),

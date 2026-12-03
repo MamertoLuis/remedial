@@ -2,15 +2,10 @@ from django.db.models import (
     Sum,
     Count,
     Avg,
-    Q,
-    F,
-    ExpressionWrapper,
-    DecimalField,
-    Max,
     Subquery,
     OuterRef,
 )
-from django.db.models.functions import TruncMonth, TruncDay
+from django.db.models.functions import TruncMonth
 from django.core.cache import cache
 from django.utils import timezone
 from decimal import Decimal

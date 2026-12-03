@@ -28,10 +28,10 @@ class CompromiseAgreement(models.Model):
 
     compromise_id = models.AutoField(primary_key=True)
     strategy = models.ForeignKey(
-        RemedialStrategy, on_delete=models.CASCADE, related_name="compromise_agreements"
+        RemedialStrategy, on_delete=models.PROTECT, related_name="compromise_agreements"
     )
     account = models.ForeignKey(
-        LoanAccount, on_delete=models.CASCADE, related_name="compromise_agreements"
+        LoanAccount, on_delete=models.PROTECT, related_name="compromise_agreements"
     )
     original_total_exposure = models.DecimalField(max_digits=15, decimal_places=2)
     approved_compromise_amount = models.DecimalField(max_digits=15, decimal_places=2)
@@ -123,7 +123,7 @@ class CompromiseInstallment(models.Model):
 
     installment_id = models.AutoField(primary_key=True)
     compromise_agreement = models.ForeignKey(
-        CompromiseAgreement, on_delete=models.CASCADE, related_name="installments"
+        CompromiseAgreement, on_delete=models.PROTECT, related_name="installments"
     )
     installment_number = models.IntegerField()
     due_date = models.DateField()

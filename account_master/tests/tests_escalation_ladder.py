@@ -468,7 +468,7 @@ class EscalationPtpPauseTests(TestCase):
         self.assertEqual(synced.current_stage, stage_before)
 
     def test_explicit_pause_resume_transitions(self):
-        state = self._active_state()
+        self._active_state()
         self.assertIsNotNone(pause_escalation(self.account))
         self.assertEqual(get_open_state(self.account).status, EscalationState.Status.PAUSED)
         self.assertIsNotNone(resume_escalation(self.account))

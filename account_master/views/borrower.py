@@ -38,7 +38,8 @@ def borrower_list(request):
 
 @login_required
 def borrower_detail(request, borrower_id):
-    borrower = get_object_or_404(Borrower, borrower_id=borrower_id)
+    # all_objects, not objects: an archived borrower stays readable for audit.
+    borrower = get_object_or_404(Borrower.all_objects, borrower_id=borrower_id)
     accounts = LoanAccount.objects.filter(borrower=borrower)
     table = BorrowerAccountTable(accounts)
     RequestConfig(request).configure(table)
@@ -94,9 +95,15 @@ def update_borrower(request, borrower_id):
 
 @system_admin_required
 def delete_borrower(request, borrower_id):
+    """Archive the borrower; the route name predates the retention rule.
+
+    ``PROTECT`` refuses deleting a borrower that has accounts, and destroying
+    the recovery history behind it is never the intent, so the supported
+    administrative path retains the record in a non-active state.
+    """
     borrower = get_object_or_404(Borrower, borrower_id=borrower_id)
     if request.method == "POST":
-        borrower.delete()
+        borrower.archive()
         return redirect("borrower_list")
     return render(
         request, "account_master/delete_borrower.html", {"borrower": borrower}

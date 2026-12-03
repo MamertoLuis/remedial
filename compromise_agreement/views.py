@@ -1,11 +1,11 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.urls import reverse_lazy, reverse
+from django.shortcuts import redirect, get_object_or_404
+from django.urls import reverse
 from django.views.generic import ListView, DetailView, CreateView, UpdateView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
-from account_master.models import LoanAccount, RemedialStrategy
+from account_master.models import RemedialStrategy
 from .models import CompromiseAgreement, CompromiseInstallment
 from .forms import CompromiseAgreementForm, CompromiseInstallmentForm
 from .tables import CompromiseAgreementTable, CompromiseInstallmentTable

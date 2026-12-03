@@ -26,7 +26,7 @@ def create_remedial_strategy(request, loan_id):
         form = RemedialStrategyRecommendationForm(request.POST, account=account)
         if form.is_valid():
             try:
-                strategy = strategy_service.create_strategy_recommendation(
+                strategy_service.create_strategy_recommendation(
                     account=account,
                     strategy_type=form.cleaned_data["strategy_type"],
                     strategy_start_date=form.cleaned_data["strategy_start_date"],
@@ -39,8 +39,8 @@ def create_remedial_strategy(request, loan_id):
                 form.add_error(None, exc)
     else:
         initial = {
-            "as_of_date": timezone.now().date(),
-            "strategy_start_date": timezone.now().date(),
+            "as_of_date": timezone.localdate(),
+            "strategy_start_date": timezone.localdate(),
         }
         form = RemedialStrategyRecommendationForm(initial=initial, account=account)
     return render(

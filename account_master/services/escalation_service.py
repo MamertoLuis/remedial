@@ -100,7 +100,7 @@ def start_escalation(account, *, user=None):
     state = EscalationState.objects.create(
         account=account,
         current_stage=first_stage,
-        stage_started_on=timezone.now().date(),
+        stage_started_on=timezone.localdate(),
         status=EscalationState.Status.PENDING,
         created_by=user,
         updated_by=user,
@@ -124,22 +124,6 @@ def _arrangement_rescinded_after_closure(account):
     if latest_closed is None:
         return False
     return account.compromise_agreements.filter(status="RESCINDED").exists()
-
-    first_stage = get_first_stage()
-    if first_stage is None:
-        raise EscalationError(
-            "Cannot start escalation: no escalation stages are seeded."
-        )
-
-    state = EscalationState.objects.create(
-        account=account,
-        current_stage=first_stage,
-        stage_started_on=timezone.now().date(),
-        status=EscalationState.Status.PENDING,
-        created_by=user,
-        updated_by=user,
-    )
-    return state, True
 
 
 def close_escalation(account, reason, *, user=None):
@@ -200,7 +184,7 @@ def issue_notice(account, stage, method, user=None, *, issued_on=None):
             f"({open_state.current_stage})."
         )
 
-    issued_on = issued_on or timezone.now().date()
+    issued_on = issued_on or timezone.localdate()
     notice = Notice.objects.create(
         account=account,
         stage=open_state.current_stage,
@@ -248,7 +232,7 @@ def recommend_terminal(account, strategy_type, *, user=None):
     strategy = create_remedial_strategy(
         account=account,
         strategy_type=strategy_type,
-        strategy_start_date=timezone.now().date(),
+        strategy_start_date=timezone.localdate(),
         strategy_status=RemedialStrategy.StrategyStatus.ACTIVE,
     )
     strategy.created_by = user
@@ -271,7 +255,7 @@ def has_pending_ptp(account, *, as_of=None):
     pending, but never moves the stage — that is recorded on the contact
     log only.
     """
-    as_of = as_of or timezone.now().date()
+    as_of = as_of or timezone.localdate()
     latest_promise = (
         account.collection_activities.filter(promise_to_pay_date__isnull=False)
         .order_by("-activity_date", "-activity_id")

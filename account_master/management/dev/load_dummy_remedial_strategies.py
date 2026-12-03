@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from account_master.models import LoanAccount, RemedialStrategy
-from datetime import date, timedelta
+from datetime import timedelta
 import random
 
 class Command(BaseCommand):
@@ -20,7 +21,7 @@ class Command(BaseCommand):
 
             # Create 1-3 dummy strategies for each account
             num_strategies = random.randint(1, 3)
-            base_date = date.today() - timedelta(days=random.randint(30, 180)) # Strategies started in the past
+            base_date = timezone.localdate() - timedelta(days=random.randint(30, 180)) # Strategies started in the past
 
             for i in range(num_strategies):
                 strategy_start_date = base_date + timedelta(days=random.randint(0, 60))

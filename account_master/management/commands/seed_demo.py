@@ -9,8 +9,10 @@ rows. See specs/demo-data/spec.md.
 
 import random
 
-from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
+
+from account_master.management import dev as dev_commands
+from compromise_agreement.management import dev as compromise_dev_commands
 
 from account_master.models import LoanAccount
 from account_master.services import demo_seed
@@ -40,7 +42,7 @@ class Command(BaseCommand):
         demo_seed.seed_users()
 
         self.stdout.write("Loading foundational portfolio (borrowers/accounts)...")
-        call_command("load_dummy_data")
+        dev_commands.call("load_dummy_data")
 
         self.stdout.write("Purging previous demo state...")
         demo_seed.prepare_demo_accounts()
@@ -68,15 +70,15 @@ class Command(BaseCommand):
         if seed is not None:
             random.seed(seed)
         self.stdout.write("Seeding collection activities...")
-        call_command("load_dummy_collection_activities")
+        dev_commands.call("load_dummy_collection_activities")
         if seed is not None:
             random.seed(seed)
         self.stdout.write("Seeding remedial strategies...")
-        call_command("load_dummy_remedial_strategies")
+        dev_commands.call("load_dummy_remedial_strategies")
         if seed is not None:
             random.seed(seed)
         self.stdout.write("Seeding compromise agreements...")
-        call_command("load_dummy_compromise")
+        compromise_dev_commands.call("load_dummy_compromise")
 
         self.stdout.write(
             self.style.SUCCESS(

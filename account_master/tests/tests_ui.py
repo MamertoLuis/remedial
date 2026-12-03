@@ -1,6 +1,6 @@
 """ui-workspace tests: money filters, status→chip mapping, and shared partials."""
 from django.test import TestCase
-from django.template import Context, Template, engines
+from django.template import Context, Template
 
 from account_master.templatetags.ui_filters import peso, peso_compact
 from account_master.templatetags.ui_tags import STATUS_SEVERITY, status_severity

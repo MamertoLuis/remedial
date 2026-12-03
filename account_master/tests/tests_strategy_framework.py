@@ -9,7 +9,6 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -1725,8 +1724,8 @@ class ActionEditingTests(TestCase):
         self.assertEqual(action.outcome, "Already completed")
 
     def test_template_renders_edit_controls_only_for_in_flight_actions(self):
-        selected = self._action(StrategyAction.ActionStatus.SELECTED)
-        executed = self._action(StrategyAction.ActionStatus.EXECUTED)
+        self._action(StrategyAction.ActionStatus.SELECTED)
+        self._action(StrategyAction.ActionStatus.EXECUTED)
         self.client.force_login(self.officer)
         response = self.client.get(
             reverse(

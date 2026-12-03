@@ -1,6 +1,5 @@
 from datetime import date
 from decimal import Decimal
-from typing import Optional
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from ..models import (
@@ -11,7 +10,6 @@ from ..models import (
     CollectionActivityLog,
     RemedialStrategy,
     StrategyAction,
-    ECLProvisionHistory,
 )
 from .ecl_service import update_ecl_provision
 from .escalation_service import sync_escalation_on_snapshot

@@ -1,16 +1,16 @@
 {% extends 'base.html' %}
 
-{% block title %}Delete Borrower{% endblock %}
+{% block title %}Archive Borrower{% endblock %}
 
 {% block content %}
     <div class="app-section">
-        <h1 class="app-page-title">Delete Borrower</h1>
-        <p class="app-empty-message">Are you sure you want to delete {{ borrower }}? This action cannot be undone.</p>
+        <h1 class="app-page-title">Archive Borrower</h1>
+        <p class="app-empty-message">Archive {{ borrower }}? The borrower and its full recovery history stay stored and readable for audit, and disappear from active lists.</p>
         <form method="post">
             {% csrf_token %}
             <div class="app-form-actions">
                 <a href="{% url 'borrower_detail' borrower.borrower_id %}" class="app-btn app-btn-secondary">Cancel</a>
-                <button type="submit" class="app-btn app-btn-danger">Delete</button>
+                <button type="submit" class="app-btn app-btn-danger">Archive</button>
             </div>
         </form>
     </div>

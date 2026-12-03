@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from account_master.models import Borrower, LoanAccount, Exposure
 from datetime import date, timedelta
-import random
 
 
 class Command(BaseCommand):
@@ -59,7 +59,7 @@ class Command(BaseCommand):
             Exposure.objects.filter(account=account).delete()
 
             # Create 10 dummy exposure records for each account
-            base_date = date.today() - timedelta(days=30)
+            base_date = timezone.localdate() - timedelta(days=30)
             for i in range(10):
                 as_of_date = base_date + timedelta(days=i * 3)
                 principal = float(account.original_principal) * (0.95 - (i * 0.01))

@@ -1,6 +1,5 @@
 from django.shortcuts import render
 from django.utils import timezone
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from account_master.services.dashboard_service import DashboardService
 from account_master.services.activity_service import ActivityService
@@ -31,7 +30,7 @@ def dashboard(request):
         "activities": recent_activities,
         "alert_counts": alert_counts,
         "active_alerts": active_alerts,
-        "today": timezone.now().date(),
+        "today": timezone.localdate(),
         "yesterday": (timezone.now() - timezone.timedelta(days=1)).date(),
         "breadcrumbs": [{"title": "Dashboard", "url": None}],
     }

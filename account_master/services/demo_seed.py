@@ -12,21 +12,27 @@ or delinquency rows: real imports never run on a demo host.
 from __future__ import annotations
 
 import random
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import CommandError
+from django.utils import timezone
 
 from .main import upsert_exposure
 from ..models import (
+    CollectionActivityLog,
     DelinquencyStatus,
     ECLProvisionHistory,
     EscalationState,
     Exposure,
     LitigationEntry,
     LoanAccount,
+    Notice,
     RemedialStrategy,
+    StrategyAction,
+    StrategyApproval,
+    StrategyAssessment,
 )
 
 #: The demo portfolio's account set (created by ``load_dummy_data``).
@@ -152,14 +158,33 @@ def _snapshot_accruals(principal: Decimal, week: int, dpd: int) -> tuple:
 
 
 def prepare_demo_accounts() -> None:
-    """Purge state written by a previous seed so re-runs are clean."""
+    """Purge state written by a previous seed so re-runs are clean.
+
+    Recovery-plane parents are ``PROTECT``, so the purge deletes dependants
+    before the records they block: the ECL history before its exposure, the
+    strategy's actions, assessments, approvals and compromise before the
+    strategy itself. Deleting a parent would now raise ``ProtectedError`` -
+    which is the point of the retention rule - so this order is load-bearing.
+    """
+    from compromise_agreement.models import CompromiseAgreement, CompromiseInstallment
+
     accounts = LoanAccount.objects.filter(loan_id__in=DEMO_ACCOUNT_IDS)
+    ECLProvisionHistory.objects.filter(exposure__account__in=accounts).delete()
     Exposure.objects.filter(account__in=accounts).delete()
     DelinquencyStatus.objects.filter(account__in=accounts).delete()
     EscalationState.objects.filter(account__in=accounts).delete()
-    ECLProvisionHistory.objects.filter(exposure__account__in=accounts).delete()
     LitigationEntry.objects.filter(account__in=accounts).delete()
-    RemedialStrategy.objects.filter(account__in=accounts).delete()
+    CollectionActivityLog.objects.filter(account__in=accounts).delete()
+    Notice.objects.filter(account__in=accounts).delete()
+    strategies = RemedialStrategy.objects.filter(account__in=accounts)
+    CompromiseInstallment.objects.filter(
+        compromise_agreement__strategy__in=strategies
+    ).delete()
+    CompromiseAgreement.objects.filter(strategy__in=strategies).delete()
+    StrategyApproval.objects.filter(action__strategy__in=strategies).delete()
+    StrategyAction.objects.filter(strategy__in=strategies).delete()
+    StrategyAssessment.objects.filter(strategy__in=strategies).delete()
+    strategies.delete()
 
 
 def run_timeline(accounts, rng: random.Random) -> None:
@@ -168,7 +193,7 @@ def run_timeline(accounts, rng: random.Random) -> None:
     Snapshots are upserted oldest to newest so every derived consequence
     (delinquency, status, escalation ladder, ECL) evolves in date order.
     """
-    today = date.today()
+    today = timezone.localdate()
     for index, account in enumerate(accounts):
         arc = _arc_for_index(index)
         series = ARCS[arc]
@@ -209,7 +234,7 @@ def seed_litigation(accounts) -> LitigationEntry:
     entry = raise_litigation_entry(
         account=litigation_account,
         strategy_type="Legal Action",
-        start_date=date.today() - timedelta(days=30),
+        start_date=timezone.localdate() - timedelta(days=30),
         rationale=(
             "Demo narrative: account in legal proceedings; seeded for the demo."
         ),

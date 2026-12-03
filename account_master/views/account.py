@@ -1,17 +1,13 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
-from django.utils.decorators import method_decorator
 from django.contrib.auth.decorators import login_required
-import json
 from django.db.models import OuterRef, Subquery
 from account_master.models import (
     LoanAccount,
     Borrower,
     Exposure,
-    DelinquencyStatus,
     RemedialStrategy,
-    CollectionActivityLog,
     ECLProvisionHistory,
 )
 from account_master.services import upsert_loan_account
@@ -153,12 +149,12 @@ def create_account(request, borrower_id=None):
     return render(request, "account_master/create_account.html", {"form": form})
 
 
-from django.contrib.auth.decorators import login_required
 
 
 @login_required
 def account_detail(request, loan_id):
-    account = get_object_or_404(LoanAccount, loan_id=loan_id)
+    # all_objects, not objects: an archived account stays readable for audit.
+    account = get_object_or_404(LoanAccount.all_objects, loan_id=loan_id)
 
     latest_exposure = account.exposures.order_by("-as_of_date").first()
     latest_delinquency = account.delinquency_statuses.order_by("-as_of_date").first()

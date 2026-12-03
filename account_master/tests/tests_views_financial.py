@@ -98,6 +98,11 @@ class FinancialViewsTest(TestCase):
         )
 
     def test_create_exposure_post(self):
+        # ECL history protects its exposure, so delete the history first: the
+        # retention rule forbids the cascade, not an explicit child delete.
+        from account_master.models import ECLProvisionHistory
+
+        ECLProvisionHistory.objects.filter(exposure=self.exposure).delete()
         self.exposure.delete()
         self.client.force_login(self.admin_user)
         data = {

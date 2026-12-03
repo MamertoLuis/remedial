@@ -8,7 +8,6 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 
-from account_master.decorators import system_admin_required
 from account_master.models import Borrower, LoanAccount, Exposure
 from account_master.services import upsert_borrower, upsert_loan_account, upsert_exposure
 from users.tests.helpers import DEFAULT_TEST_ROLE, make_user
@@ -143,13 +142,17 @@ class BorrowerGatingViewTests(TestCase):
         self.borrower.refresh_from_db()
         self.assertEqual(self.borrower.full_name, "Updated Name")
 
-    def test_admin_delete_borrower_succeeds(self):
+    def test_admin_delete_borrower_archives(self):
+        """The admin path retains history: it archives instead of deleting."""
         self.client.force_login(self.admin)
         response = self.client.post(
             reverse("delete_borrower", args=[self.borrower.borrower_id])
         )
         self.assertRedirects(response, reverse("borrower_list"))
         self.assertFalse(Borrower.objects.filter(borrower_id="B001").exists())
+        self.assertIsNotNone(
+            Borrower.all_objects.get(borrower_id="B001").archived_at
+        )
 
     def test_read_views_still_available_to_non_admin(self):
         self.client.force_login(self.officer)
