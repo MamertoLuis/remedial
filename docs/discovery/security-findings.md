@@ -1,6 +1,6 @@
 # Security Findings Register
 
-`last_revalidated`: 2026-12-02
+`last_revalidated`: 2026-12-03
 Snapshot: `ada4a046d3f06047b6b37935977ee0c1ea4fabe6` (source identical to `0c324a17d70784ccf31af1a546fd604751d5d76b`)
 
 Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial integrity, and data integrity. See `README.md` for areas not inspected.
@@ -22,13 +22,13 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 | SEC-02 | CRITICAL | Account list, portfolio summary, collection list, and compromise list/detail are unauthenticated | 7.1, 7.5 | CLOSED |
 | SEC-03 | CRITICAL | Live Gmail app password committed in source; removed in `ef8f1ad`, app password revoked by owner on 2026-12-02, value left in history as inert | 12.4, 13 Phase 1.9 | CLOSED |
 | SEC-04 | CRITICAL | `mark_installment_paid` fabricates payments and bypasses auth/CSRF on `HX-Request` | 5.4, 7.5 | CLOSED |
-| SEC-05 | HIGH | Debug toolbar and `__debug__/`/`debug-meta/` routes active in production | 7.1, 12.4, 13 Phase 1.7 | `phase-1b-operational-hardening` |
-| SEC-06 | HIGH | `CASCADE` on 20 relations destroys recovery history on parent delete | 6.1 | `phase-1b-operational-hardening` |
+| SEC-05 | HIGH | Debug toolbar and `__debug__/`/`debug-meta/` routes active in production | 7.1, 12.4, 13 Phase 1.7 | CLOSED |
+| SEC-06 | HIGH | `CASCADE` on 20 relations destroys recovery history on parent delete | 6.1 | CLOSED |
 | SEC-07 | HIGH | Snapshot uniqueness ignores `snapshot_type`, blocking valid same-date snapshots | 6.2 | `data-integrity-constraints-and-snapshots` |
 | SEC-08 | HIGH | Authorization is role-only; no object-level or org-unit scoping exists | 7.2, 7.5 | `object-level-authorization-and-maker-checker` |
 | SEC-09 | HIGH | No database or field constraints for balances, dates, or DPD | 6.3, 13 Phase 2 | `data-integrity-constraints-and-snapshots` |
 | SEC-10 | HIGH | No `PaymentTransaction` or `ImportBatch` entity; import audit is in-memory only | 4.3, 5.2, 5.3 | `payment-transaction-foundation` |
-| SEC-11 | HIGH | `TIME_ZONE = "UTC"` instead of `Asia/Manila` shifts banking dates and cut-offs | 12.4 | `phase-1b-operational-hardening` |
+| SEC-11 | HIGH | `TIME_ZONE = "UTC"` instead of `Asia/Manila` shifts banking dates and cut-offs | 12.4 | CLOSED |
 | SEC-12 | MEDIUM | `created_by`/`updated_by` are `SET_NULL`, so deleting a user erases authorship | 6.1, 14 | `object-level-authorization-and-maker-checker` |
 | SEC-13 | MEDIUM | Maker-checker exists only for strategy actions; no generic approval, no self-approval guard | 7.4 | `object-level-authorization-and-maker-checker` |
 | SEC-14 | MEDIUM | `generate_ecl_provision` is `@csrf_exempt` and unauthenticated | 7.5, 13 Phase 1.2 | CLOSED |
@@ -36,12 +36,12 @@ Covers `docs/instructions.md` Phase 0 item 10. Scoped to security, financial int
 | SEC-16 | CRITICAL | Self-service signup is open and grants the `ACCOUNT_OFFICER` role by default | 7.1, 7.2, 7.3 | CLOSED |
 | SEC-17 | LOW | Three alert API paths are registered twice, making bulk actions unreachable | 7.5 | CLOSED |
 | SEC-18 | LOW | `Alert.EntityType.REMEDIAl_STRATEGY` has a lowercase `l` | 12.x | CLOSED |
-| SEC-19 | LOW | `celery`, `djangorestframework`, and `django-extensions` are declared but never imported | 12.3 | `phase-1b-operational-hardening` |
-| SEC-20 | LOW | `make audit` has no lint or format gate | 14 | `phase-1b-operational-hardening` |
+| SEC-19 | LOW | `celery`, `djangorestframework`, and `django-extensions` are declared but never imported | 12.3 | CLOSED |
+| SEC-20 | LOW | `make audit` has no lint or format gate | 14 | CLOSED |
 | SEC-21 | HIGH | CSV exposure import hard-requires a live iAccs connection to compute DPD | 4.1, 4.4 | `payment-transaction-foundation` |
 | SEC-22 | LOW | `account_master/services.py` is a 286-line duplicate permanently shadowed by `services/` | 12.2 | `business-logic-service-extraction` |
-| SEC-23 | LOW | `AGENTS.md` mandates a `.specs/` SDD framework, `.agents/skills/`, and `make sync` that do not exist here | 15 | `phase-1b-operational-hardening` |
-| SEC-24 | LOW | Dev-only management commands and sample CSVs ship in application code | 12.4 | `phase-1b-operational-hardening` |
+| SEC-23 | LOW | `AGENTS.md` mandates a `.specs/` SDD framework, `.agents/skills/`, and `make sync` that do not exist here | 15 | CLOSED |
+| SEC-24 | LOW | Dev-only management commands and sample CSVs ship in application code | 12.4 | CLOSED |
 | SEC-25 | LOW | Portfolio KPIs implemented twice with different logic (dashboard service vs reports) | 10 | `reporting-kpi-standardization` |
 
 ---
@@ -125,6 +125,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** `remedial/urls.py` has no `__debug__` route; `account_master/urls.py` has no `debug-meta` route; `grep -rn "debug_toolbar" remedial/settings/production.py` returns nothing; production `INSTALLED_APPS` excludes it.
 
+**Status: CLOSED (2026-12-03, `phase-1b-operational-hardening`).** `remedial/urls.py` mounts `__debug__` only while `settings.DEBUG` is true; the `debug-meta` route and `account_master/views/debug.py` are deleted; `production.py` derives `MIDDLEWARE` and `INSTALLED_APPS` from base and filters `debug_toolbar` out instead of re-declaring a copy. `tests_production_hardening` asserts neither debug path resolves with `DEBUG` off, that development still serves `/__debug__/render_panel/`, that the view module no longer imports, and that production middleware carries no debug entry but does carry the authentication and role gates.
 ---
 
 ## SEC-06 — `CASCADE` destroys the historical recovery plane
@@ -137,6 +138,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** deleting a borrower with accounts is refused; a test asserts `ProtectedError` for every relation listed above.
 
+**Status: CLOSED (2026-12-03, `phase-1b-operational-hardening`).** The 17 recovery-plane relations are `PROTECT` (`account_master/migrations/0013`, `compromise_agreement/migrations/0004`); the three retained `CASCADE` relations carry an inline comment and are asserted as an exact set. `tests_security_retention` asserts `ProtectedError` for a borrower with accounts, an account with exposures, and a strategy with a compromise, and that deletion still works without history. `Borrower.archived_at`/`LoanAccount.archived_at` with a default manager excluding archived rows make removal archival; `delete_borrower` keeps its route name and archives.
 ---
 
 ## SEC-07 — Snapshot uniqueness blocks valid same-date snapshots
@@ -197,6 +199,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** `TIME_ZONE = "Asia/Manila"`; a test freezes time at 17:00 PHT and asserts the stored date equals the Philippine date.
 
+**Status: CLOSED (2026-12-03, `phase-1b-operational-hardening`).** `TIME_ZONE = "Asia/Manila"`, and every business-date derivation uses `timezone.localdate()`: no `timezone.now().date()` or `date.today()` remains in application code. `tests_banking_date` freezes 17:00 PHT plus 07:00 PHT (23:00 UTC the previous day) and asserts the stored `stage_started_on` is the Philippine date in both cases.
 ---
 
 ## SEC-12 — Audit authorship is erased by user deletion
@@ -298,6 +301,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** dependencies removed; `uv sync` succeeds; `make audit` passes.
 
+**Status: CLOSED (2026-12-03, `phase-1b-operational-hardening`).** `celery`, `djangorestframework`, and `django-extensions` are removed, together with the celery-only stack (`amqp`, `billiard`, `kombu`, `vine`, `click`/`click-*`, `prompt-toolkit`, `wcwidth`). `uv sync` succeeds, `uv tree` carries no broker stack, and `make audit` passes.
 ---
 
 ## SEC-20 — No lint or format gate in the delivery audit
@@ -310,6 +314,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** a linter target is part of `make audit` and fails on a deliberately introduced undefined name.
 
+**Status: CLOSED (2026-12-03, `phase-1b-operational-hardening`).** `ruff` with the `F` and `E9` rule sets is a dev dependency, `make lint` runs it, and `make audit` runs `check`, then `lint`, then the suite. A deliberately introduced undefined name fails the gate at the lint step. Adoption also fixed the defects it surfaced: a dead duplicated tail in `_arrangement_rescinded_after_closure` referencing an undefined `user`, three shadowed duplicate tests in `test_views_account.py`, and unused imports and bindings across the suite.
 ---
 
 ## SEC-21 — CSV exposure import requires a live iAccs database
@@ -346,6 +351,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** `AGENTS.md` describes the OpenSpec workflow actually in use, or points to it explicitly; no instruction references a nonexistent path.
 
+**Status: CLOSED (2026-12-03, `phase-1b-operational-hardening`).** `AGENTS.md` names `openspec/config.yaml`, `openspec/specs/`, and `openspec/changes/<change>/`; skills are at `.pi/skills/` with `.agents/` documented as a generated mirror; the nonexistent `make sync` target is gone; and no instruction references `.specs/`, `PROJECT-ONBOARDING.md`, `STATE.md`, `MEMORY.md`, or `LEARNINGS.md`.
 ---
 
 ## SEC-24 — Development-only tooling in the application package
@@ -358,6 +364,7 @@ Contrast: `create_account` is admin-gated (`account.py:133`), so the write side 
 
 **Verification of fix:** demo commands gated behind an explicit environment flag or moved to a separate non-deployed package; `python manage.py help` on production settings does not list them.
 
+**Status: CLOSED (2026-12-03, `phase-1b-operational-hardening`).** The five `load_dummy_*` commands, `test_snapshot`, `find_duplicates`, and the two sample CSVs moved to `account_master/management/dev/`; `load_dummy_compromise` moved to `compromise_agreement/management/dev/`. Django discovers only `management/commands/`, so `manage.py help` no longer lists them and they cannot be invoked by name; `seed_demo` calls the dev package explicitly and its tests pass.
 ---
 
 ## SEC-25 — Two implementations of the same portfolio KPIs

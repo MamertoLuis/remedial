@@ -93,6 +93,57 @@ custom user, so every row carries an audit trail.
 rewritten, never duplicated. `RemedialStrategy.save()` enforces "one
 ACTIVE strategy per account, at most one active repayment arrangement."
 
+### 3.1 Retention and archival
+
+Recovery history is the evidence behind a bank's decisions. It is protected by
+the database, not by convention: deleting a parent that has dependants raises
+`ProtectedError`, so no view, admin action, or shell can cascade it away. The
+relation set is enforced by a test that asserts the exact three retained
+`CASCADE` relations, not a count — a forgotten relation cannot pass on a clean
+`makemigrations`.
+
+| Source model | Field | Target | on_delete |
+|---|---|---|---|
+| `Collateral` | `account` | `LoanAccount` | `PROTECT` |
+| `CollectionActivityLog` | `account` | `LoanAccount` | `PROTECT` |
+| `CompromiseAgreement` | `strategy` | `RemedialStrategy` | `PROTECT` |
+| `CompromiseAgreement` | `account` | `LoanAccount` | `PROTECT` |
+| `CompromiseInstallment` | `compromise_agreement` | `CompromiseAgreement` | `PROTECT` |
+| `DelinquencyStatus` | `account` | `LoanAccount` | `PROTECT` |
+| `ECLProvisionHistory` | `exposure` | `Exposure` | `PROTECT` |
+| `EscalationState` | `account` | `LoanAccount` | `PROTECT` |
+| `Exposure` | `account` | `LoanAccount` | `PROTECT` |
+| `Guarantor` | `account` | `LoanAccount` | `PROTECT` |
+| `LitigationEntry` | `account` | `LoanAccount` | `PROTECT` |
+| `LoanAccount` | `borrower` | `Borrower` | `PROTECT` |
+| `Notice` | `account` | `LoanAccount` | `PROTECT` |
+| `RemedialStrategy` | `account` | `LoanAccount` | `PROTECT` |
+| `StrategyAction` | `catalog_entry` | `StrategyActionCatalogEntry` | `PROTECT` |
+| `StrategyAction` | `strategy` | `RemedialStrategy` | `PROTECT` |
+| `StrategyApproval` | `action` | `StrategyAction` | `PROTECT` |
+| `StrategyApproval` | `approver` | `User` | `PROTECT` |
+| `StrategyAssessment` | `strategy` | `RemedialStrategy` | `PROTECT` |
+
+The three retained `CASCADE` relations are operational routing and log data
+with no recovery-history value, and each carries an inline comment:
+
+| Source model | Field | Target | on_delete | Why it stays `CASCADE` |
+|---|---|---|---|---|
+| `AlertLog` | `alert` | `Alert` | `CASCADE` | alert log is a disposable operational record |
+| `AlertRuleRecipient` | `alert_rule` | `AlertRule` | `CASCADE` | recipient routing belongs to its rule |
+| `AlertRuleRecipient` | `user` | `User` | `CASCADE` | routing entry has no value without the account |
+
+**Archival rule.** Removing a borrower or a loan account from active use is not
+a delete. `Borrower.archived_at` and `LoanAccount.archived_at` are nullable; the
+default manager (`objects`) filters archived rows out of active lists, and
+`all_objects` keeps them readable for audit and reporting. Attribution —
+`created_at`, `created_by`, `updated_at`, `updated_by` — is untouched by
+archiving. The `delete_borrower` route keeps its name (the preserved-URL
+requirement) but archives: it calls `Borrower.archive()` and redirects to the
+active borrower list. Detail pages read through `all_objects`, so an archived
+record still opens. Who may see archived rows in reports is deferred to
+`reporting-kpi-standardization`.
+
 ---
 
 ## 4. The derivation cascade (the center of gravity)
@@ -134,6 +185,23 @@ snapshot. A rescinded-arrangement premise keeps the ladder closed.
 effects (booking a write-off via the 1.00 sentinel, activating a compromise,
 applying a rescind). Views and importers call these; they do not re-implement
 the rules.
+
+### 4.1 Business dates use the Asia/Manila calendar
+
+`TIME_ZONE = "Asia/Manila"` (`remedial/settings/base.py`). `USE_TZ = True` is
+unchanged, so timestamps are still stored as UTC instants — those were always
+correct. What changed is **date derivation**: every business date — record
+dates, payment dates, notice dates, snapshot dates, and report as-of dates — is
+computed with `timezone.localdate()`, which resolves in the Manila calendar
+regardless of the server's own timezone. Code must not derive a business date
+from `timezone.now().date()` (that answers in UTC) or from `date.today()`
+(that answers in the host's local timezone).
+
+The cut-off rule follows from this: a month-end snapshot taken at 23:00 PHT on
+the last day of the month is attributed to that month, and a report with no
+explicit as-of date uses the latest business date available under the Manila
+calendar. No stored data was migrated: the instants are correct, so rewriting
+them would corrupt them.
 
 ---
 
@@ -403,6 +471,29 @@ env-driven and stateless per request; durable state lives only in
 (Dockerfile + compose, host-level edge TLS, no-state-on-the-box) — check its
 artifacts for the latest deployment plan. The demo path is
 `migrate` + `seed_demo --seed 42` on a disposable database.
+
+### 12.1 Production posture
+
+- **The middleware chain is derived, not copied.** `production.py` starts from
+  `base.MIDDLEWARE` and filters out `DebugToolbarMiddleware`; `INSTALLED_APPS`
+  is filtered the same way. A copy is what previously dropped the login and
+  role gates from production while development stayed green, so a middleware
+  added to base now reaches production with no edit here.
+- **The debug plane is unreachable.** `/__debug__/` is included only when
+  `DEBUG` is on, and the diagnostic `debug-meta` view and route are deleted.
+  A production-settings test resolves neither path.
+- **Credentials come from the environment only.** A missing `SECRET_KEY`
+  fails startup; there is no insecure fallback and no literal in the tree.
+- **Development-only commands are not deployable.** Sample-data loaders, the
+  snapshot probe, and the duplicate finder live in `management/dev/`, outside
+  Django's discovery path, so `manage.py help` does not list them.
+- **Runtime dependencies are used.** The message-broker stack (Celery, Kombu,
+  AMQP, billiard), DRF, and django-extensions were removed; `uv tree` carries
+  no broker stack.
+- **The delivery gate includes lint.** `make audit` runs `check`, then
+  `ruff check .` with the `F` and `E9` rule sets, then the full suite. The two
+  settings modules keep `from .base import *` (F403/F405 are per-file ignored)
+  because that star import is the settings inheritance mechanism itself.
 
 ---
 
