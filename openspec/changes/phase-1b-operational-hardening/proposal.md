@@ -12,6 +12,7 @@ These defects need migrations and settings surgery, which is why they are separa
 - **Historical data is protected.** Foreign keys from loan, exposure, delinquency, strategy, compromise, litigation, activity, escalation, and notice records to their parents switch from `CASCADE` to `PROTECT`; borrower deletion becomes archival.
 - **Banking dates use Asia/Manila.** The timezone moves from UTC so date-bearing operations agree with Philippine banking dates.
 - **Hygiene.** Unused broker, DRF, and extension dependencies are removed; a linter joins `make audit`; development-only management commands move out of discovery; `AGENTS.md` is aligned with the OpenSpec workflow actually in use.
+- **Derived compromise metrics stay static.** `total_recovered` on the dashboard and installment-derived compromise completion are computed from `CompromiseInstallment.amount_paid` and `status`, and `phase-1a-security-access` removed the only production writer of both fields. Nothing in this change adds one, so until `payment-transaction-foundation` derives them from recorded payments, these figures reflect imported data only and do not move as installments fall due.
 - **BREAKING:** deleting a borrower or strategy that has history now fails instead of cascading; a role may need re-seeding in demo databases (see `phase-1a`).
 
 ## Capabilities
