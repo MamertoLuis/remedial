@@ -27,17 +27,17 @@ Every request for borrower, loan account, exposure, delinquency, collection acti
 
 ### Requirement: Administrator-managed account provisioning
 
-The system SHALL NOT create an account or assign an operational role through public self-service registration. Account creation SHALL be performed by an authorized administrator, and the role assigned at creation SHALL be an explicit administrator choice rather than a default operational role.
+The system SHALL NOT create an account or assign an operational role through public self-service registration. Account creation SHALL be performed by an authorized administrator, and creation SHALL NOT apply a default operational role: an account created without a named role SHALL hold an empty role until an administrator assigns one.
 
 #### Scenario: Self-service registration is unavailable
 
 - **WHEN** a client requests the public registration route
 - **THEN** the system SHALL NOT create an account, SHALL NOT render a registration form, and SHALL state that accounts are provisioned by an administrator
 
-#### Scenario: Role is explicit at provisioning
+#### Scenario: Creation applies no default role
 
 - **WHEN** an administrator creates a user without naming a role
-- **THEN** the account SHALL hold no operational role and SHALL NOT be able to read banking data until a role is assigned
+- **THEN** the stored account SHALL hold an empty role and SHALL NOT carry the default operational role that self-service registration previously granted
 
 ### Requirement: Server-side authorization enforcement
 

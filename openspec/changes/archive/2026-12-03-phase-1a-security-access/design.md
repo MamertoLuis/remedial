@@ -67,6 +67,14 @@ Delete the three shadowed `bulk_alert_action` registrations, keeping one path pe
 
 *Why a data migration:* the value is user-visible in alert filters; stored rows with the old value would stop matching after the choice change.
 
+### D7: Role-presence enforcement is a separate capability
+
+The read refusal for a role-less account is not implemented here. D3 removes the operational default, so an account can hold an empty role, but nothing in this change gates the read surfaces: `/reports/*` and the account list carry `@login_required` only, and object-level authorization is a Non-Goal deferred to `object-level-authorization-and-maker-checker`.
+
+*Why split:* a role-presence gate is a new global middleware with its own allowlist and its own forbidden-page contract, and folding it into this change would double the review surface of an otherwise mechanical security pass. It is specified as the added capability `role-required-access` in `role-required-read-access`, which `docs/discovery/refactoring-roadmap.md` orders as `[1a.1]` — after this change and before `[1b]`.
+
+*Consequence for this change's specs:* the `access-control` requirement "Administrator-managed account provisioning" asserts provisioning mechanics only — no self-service account, and no default operational role applied at creation. It no longer claims that a role-less account is refused on a data route; `role-required-access` owns that assertion.
+
 ## Risks / Trade-offs
 
 - **Global login middleware locks out admin login or static assets** → explicit allowlist for both, plus a test asserting each stays reachable anonymously.
@@ -83,6 +91,6 @@ Delete the three shadowed `bulk_alert_action` registrations, keeping one path pe
 
 ## Open Questions
 
-**Unresolved — role-less read access.** The `access-control` scenario "Role is explicit at provisioning" requires that an account holding no role cannot read banking data. D3 removes the operational default, but nothing in this change adds a role gate to read routes: `/reports/*` and the account list carry `@login_required` only, and object-level authorization is a Non-Goal deferred to `object-level-authorization-and-maker-checker`. The scenario therefore cannot pass as written. Before this change is marked complete, either the scenario narrows to "holds no operational role and no role-derived capability" or a role-presence gate is added to the read surfaces — a scope decision this design does not make.
+None blocking. The former open question — role-less read access — is resolved by D7: the assertion moved to `role-required-access` in `role-required-read-access`, and `docs/discovery/refactoring-roadmap.md` records the split as `[1a.1]`.
 
-Otherwise none blocking. Whether archived and role-less accounts should appear in admin lists belongs to the retention and authorization changes respectively.
+Whether archived and role-less accounts should appear in admin lists belongs to the retention and authorization changes respectively.
