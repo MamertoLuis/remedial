@@ -189,6 +189,20 @@ starts the remediation wheels turning.
   delinquency, and only one active entry may exist per account.
 - Hand over to the manager (Section 6) to approve or reject it.
 
+**Source-flagged litigation (bulk raise)**
+- Open **Source-flagged Litigation** (`/litigation-entries/from-source/`).
+  It lists accounts where the core banking system's own loan status says the
+  account is in litigation, so you do not have to hunt for them one by one.
+- Choose the target (Legal Action or Foreclosure) and a **batch date**, then
+  submit. One `PENDING_APPROVAL` entry is raised per account, attributed to
+  you, with the source status recorded in the rationale.
+- Accounts that already hold an active entry are skipped and listed, and a
+  Foreclosure batch skips unsecured accounts. Re-submitting is safe: nothing
+  is duplicated.
+- The last column on the account page, **Source Status**, shows what the core
+  system reports (for example `In Litgtn`). It is context, not the derived
+  status.
+
 > Demo tip: `ACC006` already has an approved litigation entry from the
 > seeder — the Legal Action gate on that account reads as *satisfied*.
 
@@ -215,6 +229,12 @@ The manager is the approval role. One screen ties it together:
 
 **Escalation oversight** — view account ladders: which are `ACTIVE`, which
 are `PAUSED` (a promise-to-pay is open), which closed and why.
+
+**Approving a litigation entry ends the ladder.** When you approve an entry,
+the account's open escalation ladder closes with reason **litigation** and no
+further notice is scheduled. Later snapshots do not reopen it — an account in
+litigation is not chased with demand notices. Rejecting leaves the ladder
+running and lets the officer re-raise the entry.
 
 > Demo tip: after approving an entry on `ACC006`-style accounts, show the
 > account detail again — the strategy gate now accepts a Legal Action

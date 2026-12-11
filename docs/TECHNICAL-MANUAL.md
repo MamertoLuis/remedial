@@ -308,6 +308,34 @@ delinquency records through views; `DelinquencyStatusForm` and `ExposureForm`
 exclude `source` (provenance is never operator-editable). Manual delinquency
 edits still trigger the ECL post-save path.
 
+### 5.5 Source-reported status and litigation entries
+
+The importer records the label the iAccs source reports for each loan on
+`LoanAccount.source_status` (`mapper.build_loan_defaults`), taken from
+`cts_type.CTS_TypeDesc` — `Current`, `In Litgtn`, `ROPA`, `Restruct`, and so
+on. It is **provenance only**: `status`, classification, aging bucket and NPL
+still derive from days past due, and nothing branches on the label. Callers
+that do not know the label (CSV import, manual entry) omit the key, so they
+never blank a recorded value.
+
+Accounts the source reports as in litigation are collected by an
+**officer-only queue** (`/litigation-entries/from-source/`, route
+`source_litigation_queue`). One batch submission raises a
+`PENDING_APPROVAL` entry per eligible account through the same
+`raise_litigation_entry` path as a single raise: officer-attributed, rationale
+naming the source label, and one active entry per account. `Foreclosure`
+targets skip unsecured accounts, accounts with an active entry are skipped,
+and every skip is reported. Nothing is raised automatically — the import
+writes provenance, the officer raises, the manager decides.
+
+Approving an entry closes the account's open escalation ladder with reason
+`litigation` (`litigation_service.approve_litigation_entry` calls
+`close_escalation`), and `start_escalation` refuses to open a new ladder while
+an approved entry exists. Without that guard the next daily import would
+recreate the ladder the approval just closed. The control is the manager's
+decision: an approved entry cannot be revoked, so correcting a mistaken
+approval is a Django admin edit by the System Administrator.
+
 ---
 
 ## 6. Views, routing, and authorization

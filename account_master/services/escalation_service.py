@@ -91,6 +91,13 @@ def start_escalation(account, *, user=None):
     if _arrangement_rescinded_after_closure(account):
         return None, False
 
+    # An account in litigation is not chased with notices, and an approved
+    # entry cannot be revoked, so the ladder stays closed across imports.
+    from .litigation_service import has_approved_litigation_entry
+
+    if has_approved_litigation_entry(account):
+        return None, False
+
     first_stage = get_first_stage()
     if first_stage is None:
         raise EscalationError(
