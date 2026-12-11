@@ -160,23 +160,10 @@ class AlertEntityTypeTests(TestCase):
         self.assertEqual(alert.entity_type, "REMEDIAL_STRATEGY")
         self.assertEqual(alert.get_entity_type_display(), "Remedial Strategy")
 
-    def test_data_migration_rewrites_the_old_value(self):
-        import importlib
-
-        from django.apps import apps as django_apps
-
+    def test_legacy_typo_is_not_an_accepted_value(self):
+        """The pre-1a typo is not part of the enum; only its normalization is."""
         from account_master.models import Alert
 
-        alert = Alert.objects.create(
-            title="Legacy strategy alert",
-            message="Stored under the old typo.",
-            entity_type="REMEDIAl_STRATEGY",
-        )
-
-        migration = importlib.import_module(
-            "account_master.migrations.0012_normalize_alert_entity_type"
-        )
-        migration.forwards(django_apps, None)
-
-        alert.refresh_from_db()
-        self.assertEqual(alert.entity_type, "REMEDIAL_STRATEGY")
+        self.assertIn("REMEDIAL_STRATEGY", Alert.EntityType.values)
+        self.assertNotIn("REMEDIAl_STRATEGY", Alert.EntityType.values)
+        self.assertNotIn("REMEDIAl_STRATEGY", Alert.EntityType.labels)

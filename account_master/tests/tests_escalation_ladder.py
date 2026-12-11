@@ -151,11 +151,19 @@ class EscalationModelTests(TestCase):
 
     def test_data_migration_seeding_is_idempotent(self):
         migration = importlib.import_module(
-            "account_master.migrations.0004_seed_escalation_stages"
+            "account_master.migrations.0003_seed_reference_data"
         )
-        migration.seed_escalation_stages(django.apps.apps, None)
-        migration.seed_escalation_stages(django.apps.apps, None)
+        migration.seed_stages(django.apps.apps, None)
+        migration.seed_stages(django.apps.apps, None)
         self.assertEqual(EscalationStage.objects.count(), 3)
+
+        tuned = EscalationStage.objects.get(stage_no=2)
+        tuned.duration_days = 45
+        tuned.save(update_fields=["duration_days"])
+        migration.seed_stages(django.apps.apps, None)
+
+        tuned.refresh_from_db()
+        self.assertEqual(tuned.duration_days, 45)
 
 
 class EscalationAdminTests(TestCase):

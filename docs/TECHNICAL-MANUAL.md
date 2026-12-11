@@ -144,6 +144,36 @@ active borrower list. Detail pages read through `all_objects`, so an archived
 record still opens. Who may see archived rows in reports is deferred to
 `reporting-kpi-standardization`.
 
+### 3.2 Reference data provisioned by migrations
+
+The escalation ladder template and the six strategy action catalogs are
+reference data, not user data: they must exist for any account to escalate and
+for any active strategy to offer actions. They are therefore created by
+`account_master` migration `0003_seed_reference_data`, so `migrate` alone makes
+a freshly built database usable in both compose postures — no operator seeding
+step, and nothing depends on the demo seeder.
+
+- **Natural keys.** Stages match on `stage_no`; catalog entries match on
+  `(strategy_type, code)`. Both are seeded with `get_or_create`, so re-running
+  the operation fills missing rows and never reverts a value an administrator
+  edited in Django admin.
+- **Values.** Three stages (First Demand, Warning, Legal Intent — 30 days each,
+  the last terminal) and 36 catalog templates across the six strategy types,
+  including the `CP-RESCIND`/`RS-RESCIND` templates the officer-declared-failure
+  flow reuses.
+- **Reverse is best-effort.** `EscalationState.current_stage` and `Notice.stage`
+  are `SET_NULL` and `StrategyAction.catalog_entry` is `PROTECT`, so a blind
+  delete would either blank the stage a recorded notice pointed at or raise
+  `ProtectedError`. The reverse removes only rows that nothing references and
+  whose values still match the seed, and leaves the rest in place.
+- **Squash rule.** A hand-rolled squash must preserve or re-home every
+  `RunPython` operation. `makemigrations --check` compares model state to
+  migration state and cannot detect a dropped data operation; a squash that
+  only regenerates initial migrations silently deletes reference data. The
+  enforcement is `account_master/tests/tests_reference_data.py`, which asserts
+  the rows exist on a freshly migrated database and that a re-run preserves an
+  edited value.
+
 ---
 
 ## 4. The derivation cascade (the center of gravity)
@@ -371,9 +401,9 @@ Key routes:
 **Role gates** (`decorators.py`): `system_admin_required`,
 `officer_required`, `manager_required` wrap `login_required` + strict role
 match (403 otherwise). Roles: `ACCOUNT_OFFICER`, `MANAGER`, `BOARD_MEMBER`,
-`SYSTEM_ADMINISTRATOR`. Invariant: `is_staff == (role == SYSTEM_ADMINISTRATOR)`
-(see also `users/` data migration 0003: superusers are auto-assigned the admin
-role; role changes are system-admin-only).
+`SYSTEM_ADMINISTRATOR`. Invariant: `is_staff == (role == SYSTEM_ADMINISTRATOR)`.
+A `createsuperuser` account holds no role: superusers are not auto-assigned one,
+and role changes are system-admin-only (see §6.1.1 for the admin escape hatch).
 
 ---
 
@@ -439,8 +469,8 @@ install on Linux).
   (e.g. `6.25`); be consistent when authoring new importers/samples.
 
 **Known gotchas**:
-- Migrations are **gitignored** (`**/migrations/*.py`): run
-  `makemigrations` per environment; migration files are not versioned.
+- Migrations are **versioned in git**: `migrate` builds the full schema and the
+  reference data in one step, so a fresh clone needs no `makemigrations` run.
 - `*.md` files are gitignored except README/AGENTS/DESIGN — new manuals need
   `git add -f` or a gitignore change.
 - The ECL post-save signal swallows exceptions (see above).
