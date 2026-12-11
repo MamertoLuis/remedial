@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from account_master.forms import LitigationEntryForm
+from account_master.forms import LitigationEntryForm, SourceLitigationBatchForm
 from account_master.models import LitigationEntry, LoanAccount
 from account_master.services import litigation_service
 from account_master.decorators import manager_required, officer_required
@@ -115,5 +115,54 @@ def decide_litigation_entry(request, litigation_id):
     return render(
         request,
         "account_master/decide_litigation_entry.html",
+        context,
+    )
+
+
+@officer_required
+def source_litigation_queue(request, *args, **kwargs):
+    """Officer queue: raise litigation entries in bulk for source-flagged accounts."""
+    if request.method == "POST":
+        form = SourceLitigationBatchForm(request.POST)
+        if form.is_valid():
+            result = litigation_service.raise_litigation_entries_bulk(
+                accounts=list(litigation_service.get_source_flagged_accounts()),
+                strategy_type=form.cleaned_data["strategy_type"],
+                start_date=form.cleaned_data["start_date"],
+                officer=request.user,
+            )
+            messages.success(
+                request,
+                f"Raised {len(result['created'])} litigation entries for manager approval.",
+            )
+            skipped = {
+                "already active": result["skipped_active"],
+                "security does not permit the target type": result[
+                    "skipped_security"
+                ],
+                "source does not report litigation": result["skipped_not_flagged"],
+            }
+            for reason, loan_ids in skipped.items():
+                if loan_ids:
+                    messages.warning(
+                        request, f"Skipped {len(loan_ids)} ({reason}): {', '.join(loan_ids)}"
+                    )
+            return redirect("source_litigation_queue")
+    else:
+        form = SourceLitigationBatchForm()
+
+    context = {
+        "form": form,
+        "candidates": litigation_service.get_source_flagged_accounts()[:200],
+        "candidate_count": litigation_service.get_source_flagged_accounts().count(),
+        "status_counts": litigation_service.get_source_status_counts(),
+        "breadcrumbs": [
+            {"title": "Loan Accounts", "url": "account_list"},
+            {"title": "Source-flagged Litigation", "url": None},
+        ],
+    }
+    return render(
+        request,
+        "account_master/source_litigation_queue.html",
         context,
     )

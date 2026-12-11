@@ -38,6 +38,7 @@ from .litigation import (
     decide_litigation_entry,
     litigation_entry_queue,
     raise_litigation_entry,
+    source_litigation_queue,
 )
 from .remedial_strategy import (
     approval_queue,
@@ -74,6 +75,7 @@ __all__ = [
     "raise_litigation_entry",
     "remedial_strategy_detail",
     "search",
+    "source_litigation_queue",
     "update_account",
     "update_account_status",
     "update_borrower",

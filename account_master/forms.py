@@ -36,6 +36,26 @@ class LitigationEntryForm(forms.Form):
     )
 
 
+class SourceLitigationBatchForm(forms.Form):
+    """
+    Officer form to raise litigation entries in bulk for accounts the source
+    reports as in litigation (batch target type and batch date).
+    """
+
+    strategy_type = forms.ChoiceField(
+        choices=[(t, t) for t in LITIGATION_STRATEGY_TYPES],
+        label="Target Strategy Type",
+    )
+    start_date = forms.DateField(
+        widget=forms.DateInput(attrs={"type": "date"}),
+        label="Batch Date",
+        help_text=(
+            "Recorded as the entry start date for every account in the batch. "
+            "The source carries no litigation filing date."
+        ),
+    )
+
+
 class ECLProvisionHistoryForm(forms.ModelForm):
     class Meta:
         model = ECLProvisionHistory

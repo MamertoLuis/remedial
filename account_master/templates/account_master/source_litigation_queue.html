@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+
+{% block title %}Source-flagged Litigation{% endblock %}
+
+{% block content %}
+    <div class="app-entity-header app-section">
+        <div class="min-w-0">
+            <h1 class="app-page-title mb-0">Source-flagged Litigation</h1>
+            <p class="app-entity-sub">
+                Accounts the core banking source reports as in litigation and that hold no active entry.
+                Raising them here records one pending entry per account; every entry still needs a manager decision.
+            </p>
+        </div>
+    </div>
+
+    <div class="app-panel-grid mt-3">
+        <div class="app-section">
+            <h2 class="app-section-title">Raise entries for {{ candidate_count }} account{{ candidate_count|pluralize }}</h2>
+            <form method="post" class="app-form mt-3">
+                {% csrf_token %}
+                <div class="app-form-grid">
+                    {% for field in form %}
+                        {% if field.is_hidden %}{{ field }}{% else %}
+                        <div class="app-field {% if field.errors %}has-error{% endif %}">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="app-required" aria-hidden="true"> *</span>{% endif %}</label>
+                            {{ field|with_describedby }}
+                            {% if field.help_text %}<span class="app-help" id="{{ field.id_for_label }}-help">{{ field.help_text }}</span>{% endif %}
+                            {% for error in field.errors %}<span class="app-error" id="{{ field.id_for_label }}-error" role="alert">{{ error }}</span>{% endfor %}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="app-form-actions">
+                    <button type="submit" class="app-btn app-btn-primary" {% if not candidate_count %}disabled{% endif %}>
+                        Raise pending entries
+                    </button>
+                </div>
+            </form>
+        </div>
+        <div class="app-section">
+            <h2 class="app-section-title">Recorded source statuses</h2>
+            <div class="app-table-scroll mt-3">
+                <table class="app-table" aria-label="Recorded source statuses">
+                    <thead>
+                        <tr><th>Source status</th><th>Accounts</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in status_counts %}
+                        <tr><td>{{ row.source_status }}</td><td class="tabular-nums">{{ row.count }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-section mt-3">
+        <h2 class="app-section-title">Eligible accounts</h2>
+        {% if candidates %}
+        <div class="app-table-scroll mt-3">
+            <table class="app-table" aria-label="Eligible accounts">
+                <thead>
+                    <tr><th>Loan</th><th>Borrower</th><th>Source status</th><th>Status</th><th>Security</th></tr>
+                </thead>
+                <tbody>
+                    {% for account in candidates %}
+                    <tr>
+                        <td><a href="{% url 'account_detail' account.loan_id %}" class="app-link">{{ account.loan_id }}</a></td>
+                        <td>{{ account.borrower.full_name }}</td>
+                        <td>{{ account.source_status }}</td>
+                        <td>{{ account.get_status_display }}</td>
+                        <td>{{ account.get_loan_security_display }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="app-empty-message mt-3">No account is currently flagged as in litigation by the source.</p>
+        {% endif %}
+    </div>
+{% endblock %}

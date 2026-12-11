@@ -153,6 +153,11 @@ urlpatterns = [
         name="litigation_entry_queue",
     ),
     path(
+        "litigation-entries/from-source/",
+        views.source_litigation_queue,
+        name="source_litigation_queue",
+    ),
+    path(
         "litigation-entries/<int:litigation_id>/",
         views.decide_litigation_entry,
         name="decide_litigation_entry",

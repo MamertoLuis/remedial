@@ -146,10 +146,124 @@ def _decide(entry, approver, notes, new_status):
 
 
 def approve_litigation_entry(entry, *, approver, notes=""):
-    """Approve a pending litigation entry (MANAGER only)."""
-    return _decide(entry, approver, notes, LitigationEntry.Status.APPROVED)
+    """Approve a pending litigation entry (MANAGER only).
+
+    Approval ends the notice ladder for the account: an account in litigation
+    is no longer chased with demand notices, and ``start_escalation`` refuses
+    to reopen a ladder while an approved entry exists.
+    """
+    entry = _decide(entry, approver, notes, LitigationEntry.Status.APPROVED)
+
+    from .escalation_service import close_escalation
+
+    close_escalation(entry.account, "litigation", user=approver)
+    return entry
 
 
 def reject_litigation_entry(entry, *, approver, notes=""):
     """Reject a pending litigation entry (MANAGER only); allows a re-raise."""
     return _decide(entry, approver, notes, LitigationEntry.Status.REJECTED)
+
+
+# ---------------------------------------------------------------------------
+# Source-flagged bulk raise
+# ---------------------------------------------------------------------------
+
+#: Source loan status labels that mean the account is in litigation. Matching
+#: is case- and whitespace-insensitive; label configuration belongs to a later
+#: configuration change, so the set stays one greppable constant.
+SOURCE_LITIGATION_LABELS = ("In Litgtn",)
+NORMALIZED_SOURCE_LITIGATION_LABELS = frozenset(
+    label.strip().lower() for label in SOURCE_LITIGATION_LABELS
+)
+
+
+def get_source_flagged_accounts():
+    """Accounts the source reports as in litigation and that hold no active entry."""
+    from django.db.models import Q
+    from django.db.models.functions import Trim
+
+    from ..models import LoanAccount
+
+    trimmed = Q(pk__in=[])
+    for label in SOURCE_LITIGATION_LABELS:
+        trimmed |= Q(trimmed_label__iexact=label)
+
+    return (
+        LoanAccount.objects.annotate(trimmed_label=Trim("source_status"))
+        .filter(trimmed)
+        .exclude(litigation_entries__status__in=ACTIVE_STATUSES)
+        .order_by("loan_id")
+    )
+
+
+def get_source_status_counts():
+    """Every recorded source status in the book with its account count."""
+    from django.db.models import Count
+
+    from ..models import LoanAccount
+
+    return (
+        LoanAccount.objects.exclude(source_status="")
+        .values("source_status")
+        .annotate(count=Count("loan_id"))
+        .order_by("-count", "source_status")
+    )
+
+
+def raise_litigation_entries_bulk(
+    *, accounts, strategy_type, start_date, officer
+) -> dict:
+    """Raise one PENDING_APPROVAL entry per eligible account (officer only).
+
+    Eligibility is decided per account: an account that already holds an active
+    entry is skipped, and an account whose security forbids the batch's target
+    type is skipped. Every skip is reported with its reason. Nothing is decided
+    here -- each entry still needs a manager.
+    """
+    _require_officer(officer)
+    if strategy_type not in LITIGATION_STRATEGY_TYPES:
+        raise LitigationEntryError(
+            "A litigation entry must target Legal Action or Foreclosure."
+        )
+    if not start_date:
+        raise LitigationEntryError("A litigation batch requires a batch date.")
+
+    from django.db.models import Max
+
+    from ..models import Exposure
+
+    as_of = Exposure.objects.aggregate(latest=Max("as_of_date"))["latest"]
+    created, skipped_active, skipped_security, skipped_not_flagged = [], [], [], []
+
+    for account in accounts:
+        if account.source_status.strip().lower() not in NORMALIZED_SOURCE_LITIGATION_LABELS:
+            skipped_not_flagged.append(account.loan_id)
+            continue
+        if get_active_entry(account) is not None:
+            skipped_active.append(account.loan_id)
+            continue
+        if strategy_type == "Foreclosure" and account.loan_security != "SECURED":
+            skipped_security.append(account.loan_id)
+            continue
+        rationale = (
+            f"iAccs reports loan status '{account.source_status}'"
+            + (f" in the snapshot as of {as_of.isoformat()}" if as_of else "")
+            + "; raised in bulk from the source-flagged queue."
+        )
+        created.append(
+            raise_litigation_entry(
+                account=account,
+                strategy_type=strategy_type,
+                start_date=start_date,
+                rationale=rationale,
+                officer=officer,
+            )
+        )
+
+    return {
+        "created": created,
+        "skipped_active": skipped_active,
+        "skipped_security": skipped_security,
+        "skipped_not_flagged": skipped_not_flagged,
+    }
