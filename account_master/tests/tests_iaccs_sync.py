@@ -412,3 +412,55 @@ class DryRunAndErrorTests(TestCase):
     def test_invalid_cutoff_rejected(self):
         with self.assertRaises(CommandError):
             call_command("import_from_iaccs", "--cutoff", "not-a-date", "--dry-run")
+
+
+class SourceStatusProvenanceTests(TestCase):
+    """Spec: source loan status is carried as provenance and drives nothing."""
+
+    def _import(self, masters, schedules=None):
+        with patch_queries(masters=masters, aggregates=[_agg()], schedules=schedules or {}):
+            return sync_from_iaccs(FakeConn(), None, CUTOFF)
+
+    def test_source_label_is_recorded_on_the_account(self):
+        self._import([_master(status_desc="In Litgtn")])
+        account = LoanAccount.objects.get(loan_id="01-12-08-1428-1289")
+        self.assertEqual(account.source_status, "In Litgtn")
+
+    def test_source_label_does_not_override_derivation(self):
+        schedule = {(1, 8, 1428, 1289): _schedule_rows()}
+        self._import([_master(status_desc="Current")], schedules=schedule)
+        account = LoanAccount.objects.get(loan_id="01-12-08-1428-1289")
+        self.assertEqual(account.source_status, "Current")
+        self.assertEqual(account.status, "NPL")
+        delinquency = account.delinquency_statuses.latest("as_of_date")
+        self.assertGreater(delinquency.days_past_due, 90)
+        self.assertEqual(delinquency.classification, "SS")
+
+    def test_reimport_refreshes_the_recorded_label(self):
+        self._import([_master(status_desc="In Litgtn")])
+        self._import([_master(status_desc="ROPA")])
+        account = LoanAccount.objects.get(loan_id="01-12-08-1428-1289")
+        self.assertEqual(account.source_status, "ROPA")
+        self.assertEqual(LoanAccount.objects.count(), 1)
+
+    def test_a_write_without_provenance_does_not_blank_it(self):
+        self._import([_master(status_desc="In Litgtn")])
+        from account_master.services import upsert_loan_account
+
+        account = LoanAccount.objects.get(loan_id="01-12-08-1428-1289")
+        upsert_loan_account(
+            loan_id=account.loan_id,
+            defaults={
+                "borrower": account.borrower,
+                "booking_date": account.booking_date,
+                "maturity_date": account.maturity_date,
+                "original_principal": account.original_principal,
+                "interest_rate": account.interest_rate,
+                "loan_type": account.loan_type,
+                "loan_security": account.loan_security,
+                "account_officer_id": "",
+                "status": "NPL",
+            },
+        )
+        account.refresh_from_db()
+        self.assertEqual(account.source_status, "In Litgtn")

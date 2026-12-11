@@ -41,6 +41,9 @@
             <div><dt>Loan Security</dt><dd>{{ account.get_loan_security_display }}</dd></div>
             <div><dt>Account Officer</dt><dd>{{ account.account_officer_id|default:"—" }}</dd></div>
             <div><dt>Transaction Type</dt><dd>{{ account.get_transaction_type_display|default:"—" }}</dd></div>
+            {% if account.source_status %}
+            <div><dt>Source Status</dt><dd><span title="Reported by the core banking source; not the derived status">{{ account.source_status }}</span></dd></div>
+            {% endif %}
             <div><dt>Borrower</dt><dd><a href="{% url 'borrower_detail' account.borrower.borrower_id %}" class="app-link">{{ account.borrower.full_name }}</a></dd></div>
         </dl>
     </div>

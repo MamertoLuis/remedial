@@ -45,6 +45,7 @@ class LoanAccountAdmin(admin.ModelAdmin):
         "borrower",
         "loan_type",
         "status",
+        "source_status",
         "account_officer_id",
         "booking_date",
     )
@@ -53,8 +54,10 @@ class LoanAccountAdmin(admin.ModelAdmin):
         "borrower__full_name",
         "borrower__borrower_id",
         "account_officer_id",
+        "source_status",
     )
-    list_filter = ("status", "loan_type", "loan_security")
+    list_filter = ("status", "loan_type", "loan_security", "source_status")
+    readonly_fields = ("source_status",)
 
 
 @admin.register(Exposure)

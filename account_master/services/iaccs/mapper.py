@@ -134,6 +134,9 @@ def build_loan_defaults(master: dict, borrower) -> dict:
         "loan_type": product[:50] or f"SLC-{LOAN_SLC_CODE}",
         "account_officer_id": "",
         "status": "PERFORMING",
+        # Provenance only: the label the source reports, never read by any
+        # derivation (status/classification/aging/NPL come from days past due).
+        "source_status": (master.get("status_desc") or "").strip()[:50],
     }
 
 

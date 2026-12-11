@@ -249,3 +249,40 @@ class AccountDetailViewTests(TestCase):
         )  # From collection activities
 
 
+class SourceStatusDisplayTests(TestCase):
+    """Provenance is visible to an officer on the account detail page."""
+
+    def setUp(self):
+        self.client = Client()
+        self.user = make_user(
+            username="srcuser", email="src@example.com", password="testpassword"
+        )
+        self.client.force_login(self.user)
+        self.borrower = Borrower.objects.create(
+            borrower_id="B900",
+            full_name="Litigation Borrower",
+            borrower_type="PERSON",
+            primary_address="1 Court St",
+        )
+        self.account = LoanAccount.objects.create(
+            loan_id="LA900",
+            borrower=self.borrower,
+            booking_date=date.today() - timedelta(days=365),
+            maturity_date=date.today() + timedelta(days=300),
+            original_principal=Decimal("100000.00"),
+            interest_rate=Decimal("0.05"),
+            loan_type="Personal",
+            status="NPL",
+            source_status="In Litgtn",
+        )
+
+    def test_account_detail_shows_the_recorded_source_status(self):
+        response = self.client.get(
+            reverse("account_detail", kwargs={"loan_id": self.account.loan_id})
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Source Status")
+        self.assertContains(response, "In Litgtn")
+
+
+

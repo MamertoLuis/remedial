@@ -57,21 +57,28 @@ def upsert_loan_account(*, loan_id: str, defaults: dict) -> tuple[LoanAccount, b
     status = defaults.get("status", "PERFORMING")
     loan_security = defaults.get("loan_security", "UNSECURED")
     transaction_type = defaults.get("transaction_type")
+    source_status = defaults.get("source_status")
+
+    payload = {
+        "borrower": borrower,
+        "booking_date": booking_date,
+        "maturity_date": maturity_date,
+        "original_principal": original_principal,
+        "interest_rate": interest_rate,
+        "loan_type": loan_type,
+        "loan_security": loan_security,
+        "account_officer_id": account_officer_id,
+        "status": status,
+        "transaction_type": transaction_type,
+    }
+    # Provenance is written only by callers that know it (the iAccs importer).
+    # A CSV or manual write that omits it must not blank a recorded label.
+    if source_status is not None:
+        payload["source_status"] = source_status
 
     obj, created = LoanAccount.objects.update_or_create(
         loan_id=loan_id,
-        defaults={
-            "borrower": borrower,
-            "booking_date": booking_date,
-            "maturity_date": maturity_date,
-            "original_principal": original_principal,
-            "interest_rate": interest_rate,
-            "loan_type": loan_type,
-            "loan_security": loan_security,
-            "account_officer_id": account_officer_id,
-            "status": status,
-            "transaction_type": transaction_type,
-        },
+        defaults=payload,
     )
     return obj, created
 

@@ -193,6 +193,15 @@ class LoanAccount(AuditableModel):
     transaction_type = models.CharField(
         max_length=15, choices=TRANSACTION_TYPE_CHOICES, blank=True, null=True
     )
+    #: The loan status label the iAccs source reports, recorded verbatim as
+    #: provenance. Inert: nothing derives from it (status, classification,
+    #: aging and NPL still come from days past due). See
+    #: specs/iaccs-sync/spec.md "Source loan status is carried as provenance".
+    source_status = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text=_("Loan status label reported by the core banking source"),
+    )
 
     def __str__(self):
         return str(self.loan_id)
@@ -1396,6 +1405,7 @@ class EscalationState(AuditableModel):
         CURED = "cured", _("Cured")
         ARRANGEMENT = "arrangement", _("Arrangement approved")
         TERMINAL = "terminal", _("Terminal stage")
+        LITIGATION = "litigation", _("Litigation entry approved")
 
     escalation_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(
