@@ -25,7 +25,7 @@
 ## 5. Verification
 
 - [x] 5.1 Run `make audit` and require a green gate, confirming the new tests are included in the suite count — verified: `Ran 535 tests`, AUDIT PASSED
-- [ ] 5.2 Confirm the durable spec text in `openspec/specs/iaccs-sync/spec.md` matches the delivered dry-run scenarios after sync
+- [x] 5.2 Confirm the durable spec text in `openspec/specs/iaccs-sync/spec.md` matches the delivered dry-run scenarios after sync — synced into `openspec/specs/iaccs-sync/spec.md`; `openspec validate --specs` passes for that capability with no delta headers left
 
 ## Workflow follow-up
 
@@ -36,8 +36,8 @@
 ```yaml
 version: "2.3.0"
 feature_id: "fix-iaccs-dry-run-report"
-phase: "TASKS"
-status: "IN_PROGRESS"
+phase: "VERIFY"
+status: "COMPLETED"
 last_update: "2026-12-14T00:00:00Z"
-evidence_checksum: "pending"
+evidence_checksum: "29bac15"
 ```

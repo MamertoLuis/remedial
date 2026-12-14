@@ -30,8 +30,8 @@ The system SHALL expose a management command `import_from_iaccs` that accepts a 
 ```yaml
 version: "2.3.0"
 feature_id: "fix-iaccs-dry-run-report"
-phase: "SPEC"
-status: "IN_PROGRESS"
+phase: "VERIFY"
+status: "COMPLETED"
 last_update: "2026-12-14T00:00:00Z"
-evidence_checksum: "pending"
+evidence_checksum: "29bac15"
 ```

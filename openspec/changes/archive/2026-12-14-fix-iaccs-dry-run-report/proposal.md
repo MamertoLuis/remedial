@@ -65,8 +65,8 @@ part of the run (updates) and turns a data-quality probe into a crash.
 ```yaml
 version: "2.3.0"
 feature_id: "fix-iaccs-dry-run-report"
-phase: "PROPOSE"
-status: "IN_PROGRESS"
+phase: "VERIFY"
+status: "COMPLETED"
 last_update: "2026-12-14T00:00:00Z"
-evidence_checksum: "pending"
+evidence_checksum: "29bac15"
 ```
