@@ -141,7 +141,10 @@ The admin is the setup role. Two surfaces exist:
 
 **The in-app control panel** (only the admin sees the create/edit buttons):
 - **Create borrowers and accounts** — the entry point for the demo portfolio.
-- **Update accounts** — edit loan terms and status after they are created.
+- **Update accounts** — edit loan terms and status after they are created. Loan
+  security is shown as recorded from iAccs: the field says the next import
+  overwrites a manual change, and the account page labels it as source-provided
+  (the same treatment as the recorded source status).
 - **Record exposures and delinquency manually** — where an operator would
   correct a snapshot by hand (the demo normally relies on the seeder).
 
