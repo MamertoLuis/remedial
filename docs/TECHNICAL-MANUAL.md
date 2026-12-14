@@ -268,6 +268,17 @@ Writes go through `upsert_borrower` / `upsert_loan_account` /
 `upsert_exposure` with `source="IACCS"`, so classification, status, ECL, and
 ladders derive normally.
 
+**Dry run.** `--dry-run` walks every row through the same classification step
+as the write run (`loader._plan_record`: one existence probe per borrower,
+account and exposure), so the preview reports exactly the creates and updates
+the import would perform on the same database — including a re-import, where
+every row is an update. It writes no rows in any case. Row-level failures are
+collected in both modes (the row is named in the error list, the remaining
+rows are still counted, and the command exits non-zero); a row that cannot
+even be mapped, such as a null loan reference, is reported rather than
+aborting the run. What the preview does **not** predict: cascade/ECL failures
+and database constraint violations, which only the write run can surface.
+
 ### 5.2 CSV contract imports (`import_borrowers` / `import_accounts` / `import_exposures`)
 
 Specified in `openspec/specs/csv-import/spec.md` and implemented by
@@ -450,7 +461,7 @@ and role changes are system-admin-only (see §6.1.1 for the admin escape hatch).
 
 | Command | Purpose | Key flags / contract |
 |---|---|---|
-| `import_from_iaccs` | single-hop iAccs refresh | `--cutoff` (required), `--branch`, `--dry-run` |
+| `import_from_iaccs` | single-hop iAccs refresh | `--cutoff` (required), `--branch`, `--dry-run`; iAccs source read-only, Remedial DB written unless `--dry-run`, which reports the same creates/updates without writing |
 | `import_borrowers`, `import_accounts`, `import_exposures` | CSV contract imports | two-phase; exposures need `--cutoff` + MYSQL56_* |
 | `seed_demo` | demo DB provisioning | `--seed`; refuses on organic data |
 | `load_dummy_data` / `load_dummy_exposure` / `load_dummy_delinquency` / `load_dummy_collection_activities` / `load_dummy_remedial_strategies` / `load_dummy_compromise` | ad-hoc dummy slices | dev-only; delinquency/exposure write directly (bypassing cascade) |

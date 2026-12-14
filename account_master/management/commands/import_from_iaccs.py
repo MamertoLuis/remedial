@@ -9,6 +9,10 @@ Semantic note: ``days_past_due`` is *computed* here from the repayment
 schedule (aggregate-shortfall rule) rather than read from a stored value or
 an external CSV, so values may differ from the schedule of a file-based
 import even when the underlying data is unchanged.
+
+``--dry-run`` classifies each row as create or update exactly as the write run
+would (same probes, same counters) and collects row-level failures instead of
+aborting, but writes nothing.
 """
 
 from datetime import date
@@ -22,7 +26,8 @@ from account_master.services.iaccs.loader import sync_from_iaccs
 class Command(BaseCommand):
     help = (
         "Import borrower, loan-account and exposure data directly from the "
-        "iAccs core-banking MySQL database (read-only)."
+        "iAccs core-banking MySQL database. The iAccs source is only read; "
+        "the Remedial database is written unless --dry-run is given."
     )
 
     def add_arguments(self, parser):
@@ -40,7 +45,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--dry-run",
             action="store_true",
-            help="Report what would be imported without writing any rows.",
+            help=(
+                "Report the creates and updates the import would perform, "
+                "writing no rows."
+            ),
         )
 
     def handle(self, *args, **options):

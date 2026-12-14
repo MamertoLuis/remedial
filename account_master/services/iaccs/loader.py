@@ -333,12 +333,50 @@ def _run_loan(record: dict, cutoff: date) -> dict:
     }
 
 
+def _record_key(record: dict) -> str:
+    """Source key of a record, used to label a row that cannot be rendered."""
+    master = record.get("master") or {}
+    return "/".join(
+        str(master.get(part))
+        for part in ("loan_br", "loan_slt", "loan_ref", "client_id")
+    )
+
+
+def _plan_record(
+    record: dict, cutoff: date
+) -> Tuple[str, bool, bool, bool]:
+    """Render the loan id and classify the row as create/update per model.
+
+    Returns ``(loan_id, borrower_existed, account_existed, exposure_existed)``.
+    The existence probes are the single source of truth for both the dry-run
+    report and the write run, so the two reports cannot classify the same row
+    differently (including the day a service upsert changes its matching key).
+    """
+    master = record["master"]
+    loan_id = mapper.render_loan_id(
+        master["loan_br"],
+        master["loan_slt"],
+        master["loan_ref"],
+        master["client_id"],
+    )
+    return (
+        loan_id,
+        _borrower_exists(master),
+        _account_exists(loan_id),
+        _exposure_exists(loan_id, cutoff),
+    )
+
+
 def import_loans(
     records: List[dict],
     cutoff: date,
     dry_run: bool = False,
 ) -> Dict[str, Any]:
-    """Import every loan record, isolating per-row failures.
+    """Import every loan record (or report the import) isolating row failures.
+
+    Both modes walk the same records through :func:`_plan_record`, so a dry run
+    reports exactly the creates and updates the write run would perform on the
+    same database state. Only the write run calls :func:`_run_loan`.
 
     Returns a summary with created/updated counts and collected errors.
     Error messages never include source credentials.
@@ -353,39 +391,29 @@ def import_loans(
         "errors": [],
     }
 
-    if dry_run:
-        for record in records:
-            master = record["master"]
-            loan_id = mapper.render_loan_id(
-                master["loan_br"],
-                master["loan_slt"],
-                master["loan_ref"],
-                master["client_id"],
-            )
-            summary["borrowers_updated" if _borrower_exists(master) else "borrowers_created"] += 1
-            summary["accounts_updated" if _account_exists(loan_id) else "accounts_created"] += 1
-            summary["exposures_created"] += 1
-        return summary
-
+    # Created/updated is based on pre-run existence, never on the service-layer
+    # return flags (some upserts always report ``created=False``). One loop for
+    # both modes keeps the dry-run report and the write run in lockstep.
     for record in records:
-        master = record["master"]
-        loan_id = mapper.render_loan_id(
-            master["loan_br"],
-            master["loan_slt"],
-            master["loan_ref"],
-            master["client_id"],
-        )
-        # Base created/updated on pre-import existence so the summary stays
-        # consistent with the dry-run report regardless of service-layer
-        # return flags (some upserts always report ``created=False``).
-        borrower_existed = _borrower_exists(master)
-        account_existed = _account_exists(loan_id)
-        exposure_existed = _exposure_exists(loan_id, cutoff)
+        label = _record_key(record)
         try:
-            _run_loan(record, cutoff)
+            (
+                loan_id,
+                borrower_existed,
+                account_existed,
+                exposure_existed,
+            ) = _plan_record(record, cutoff)
+            label = loan_id
+            if not dry_run:
+                _run_loan(record, cutoff)
         except Exception as exc:  # noqa: BLE001 - isolate per-row failures
-            summary["errors"].append(f"{loan_id}: {exc}")
-            logger.warning("iAccs import failed for loan %s: %s", loan_id, exc)
+            summary["errors"].append(f"{label}: {exc}")
+            logger.warning(
+                "iAccs %s failed for loan %s: %s",
+                "dry run" if dry_run else "import",
+                label,
+                exc,
+            )
             continue
         summary[f"borrowers_{'updated' if borrower_existed else 'created'}"] += 1
         summary[f"accounts_{'updated' if account_existed else 'created'}"] += 1

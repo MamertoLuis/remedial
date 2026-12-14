@@ -341,6 +341,95 @@ class DryRunAndErrorTests(TestCase):
         self.assertEqual(summary["borrowers_created"], 2)
         self.assertEqual(summary["accounts_created"], 2)
 
+    def test_dry_run_counters_match_the_real_run(self):
+        masters = [_master(ref=3001, client=9001), _master(ref=3002, client=9002)]
+        aggregates = [
+            _agg(ref=3001, client=9001),
+            _agg(ref=3002, client=9002),
+        ]
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            preview = sync_from_iaccs(FakeConn(), None, CUTOFF, dry_run=True)
+        self.assertEqual(Borrower.objects.count(), 0)
+        self.assertEqual(LoanAccount.objects.count(), 0)
+        self.assertEqual(Exposure.objects.count(), 0)
+
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            written = sync_from_iaccs(FakeConn(), None, CUTOFF)
+
+        for key in (
+            "borrowers_created",
+            "borrowers_updated",
+            "accounts_created",
+            "accounts_updated",
+            "exposures_created",
+            "exposures_updated",
+            "loans",
+        ):
+            self.assertEqual(preview[key], written[key], key)
+        self.assertEqual(preview["errors"], [])
+
+    def test_dry_run_reports_updates_after_a_previous_import(self):
+        masters = [_master(ref=3101, client=9101)]
+        aggregates = [_agg(ref=3101, client=9101)]
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            sync_from_iaccs(FakeConn(), None, CUTOFF)
+
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            preview = sync_from_iaccs(FakeConn(), None, CUTOFF, dry_run=True)
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            written = sync_from_iaccs(FakeConn(), None, CUTOFF)
+
+        # A re-import is an update on all three models, and the preview says so.
+        self.assertEqual(preview["exposures_created"], 0)
+        self.assertEqual(preview["exposures_updated"], 1)
+        self.assertEqual(preview["accounts_created"], 0)
+        self.assertEqual(preview["accounts_updated"], 1)
+        self.assertEqual(preview["borrowers_created"], 0)
+        self.assertEqual(preview["borrowers_updated"], 1)
+        for key in (
+            "borrowers_created",
+            "borrowers_updated",
+            "accounts_created",
+            "accounts_updated",
+            "exposures_created",
+            "exposures_updated",
+        ):
+            self.assertEqual(preview[key], written[key], key)
+        self.assertEqual(Exposure.objects.count(), 1)
+
+    def test_dry_run_isolates_a_row_that_cannot_be_mapped(self):
+        # A source row with a null loan reference cannot render a loan id.
+        masters = [_master(ref=3201, client=9201), _master(ref=None, client=9202)]
+        with patch_queries(masters=masters, aggregates=[], schedules={}), \
+                self.assertLogs("account_master.services.iaccs.loader", level="WARNING"):
+            summary = sync_from_iaccs(FakeConn(), None, CUTOFF, dry_run=True)
+
+        self.assertEqual(len(summary["errors"]), 1)
+        self.assertIn("9202", summary["errors"][0])
+        # The healthy row is still counted, and nothing was written.
+        self.assertEqual(summary["accounts_created"], 1)
+        self.assertEqual(summary["exposures_created"], 1)
+        self.assertEqual(Borrower.objects.count(), 0)
+        self.assertEqual(LoanAccount.objects.count(), 0)
+        self.assertEqual(Exposure.objects.count(), 0)
+
+    def test_dry_run_command_exits_non_zero_on_a_failed_row(self):
+        masters = [_master(ref=3301, client=9301), _master(ref=None, client=9302)]
+        with patch(
+            "account_master.management.commands.import_from_iaccs.connection.get_connection",
+            return_value=FakeConn(),
+        ), patch_queries(masters=masters, aggregates=[], schedules={}):
+            with self.assertRaises(CommandError) as cm, self.assertLogs(
+                "account_master.services.iaccs.loader", level="WARNING"
+            ):
+                call_command(
+                    "import_from_iaccs", "--cutoff", "2025-06-30", "--dry-run"
+                )
+        self.assertIn("Finished with 1 errors", str(cm.exception))
+        self.assertEqual(Borrower.objects.count(), 0)
+        self.assertEqual(LoanAccount.objects.count(), 0)
+        self.assertEqual(Exposure.objects.count(), 0)
+
     def test_single_row_failure_is_isolated(self):
         good = _master(ref=2001, client=9001)
         bad = _master(ref=2002, client=9002)
