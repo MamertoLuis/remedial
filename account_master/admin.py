@@ -57,7 +57,7 @@ class LoanAccountAdmin(admin.ModelAdmin):
         "source_status",
     )
     list_filter = ("status", "loan_type", "loan_security", "source_status")
-    readonly_fields = ("source_status",)
+    readonly_fields = ("source_status", "loan_security")
 
 
 @admin.register(Exposure)

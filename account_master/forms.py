@@ -80,6 +80,15 @@ class BorrowerForm(forms.ModelForm):
 
 
 class LoanAccountForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Security is recorded from iAccs on every import, so a manual change
+        # here lasts only until the next run. Say so instead of letting the
+        # field look authoritative (admin renders it read-only).
+        self.fields["loan_security"].help_text = (
+            "Recorded from iAccs; the next import overwrites this value."
+        )
+
     class Meta:
         model = LoanAccount
         fields = [

@@ -61,8 +61,11 @@ SELECT
     l.LoanMAT_DATE  AS maturity_date,
     l.LoanPAMT      AS principal_approved,
     l.LoanINT_RATE  AS interest_rate,
-    l.LoanProvisionAMT AS allowance
+    l.LoanProvisionAMT AS allowance,
+    l.LoanSecurityType AS security_type,
+    ls.LoanSecurityDesc AS security_label
 FROM loan l
+LEFT JOIN loansecurity ls ON ls.LoanSecurityID = l.LoanSecurityType
 LEFT JOIN sltype st
     ON st.SLTypeBR_CODE = l.LoanBR_CODE
    AND st.SLTypeSLC_CODE = l.LoanSLC_CODE
@@ -378,6 +381,10 @@ def import_loans(
     reports exactly the creates and updates the write run would perform on the
     same database state. Only the write run calls :func:`_run_loan`.
 
+    *security_unknown* counts loans whose source row carries no usable security
+    flag. It is derived from the record, not the database, so the preview and the
+    write run always agree on it.
+
     Returns a summary with created/updated counts and collected errors.
     Error messages never include source credentials.
     """
@@ -388,6 +395,7 @@ def import_loans(
         "accounts_updated": 0,
         "exposures_created": 0,
         "exposures_updated": 0,
+        "security_unknown": 0,
         "errors": [],
     }
 
@@ -396,6 +404,8 @@ def import_loans(
     # both modes keeps the dry-run report and the write run in lockstep.
     for record in records:
         label = _record_key(record)
+        if not mapper.security_is_known(record["master"].get("security_type")):
+            summary["security_unknown"] += 1
         try:
             (
                 loan_id,
@@ -462,6 +472,7 @@ def sync_from_iaccs(
         "accounts_updated": 0,
         "exposures_created": 0,
         "exposures_updated": 0,
+        "security_unknown": 0,
         "errors": [],
         "loans": 0,
     }

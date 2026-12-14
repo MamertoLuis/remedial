@@ -30,6 +30,13 @@ SLE_INTEREST_PAID = 23
 SLE_PENALTY = 41
 #: Collection receipt trunk codes that reduce principal/interest/penalty.
 COLLECTION_TR_CODES = (10, 12, 15)
+
+#: ``loansecurity`` ids on the iAccs loan master: 1 = Secured, 2 = Unsecured.
+#: The account's own choices own the display labels, so the two ids are the
+#: stable classifiers and are compared as integers, never as label text.
+SECURED_LOAN_SECURITY = 1
+UNSECURED_LOAN_SECURITY = 2
+UNKNOWN_LOAN_SECURITY = "UNSECURED"
 APPROVED_STATUSES = frozenset((3, 7))  # loanappstatus: 3=Approved, 7=Released
 
 
@@ -118,6 +125,33 @@ def build_borrower_defaults(master: dict) -> dict:
     }
 
 
+def security_is_known(value) -> bool:
+    """True when the source classified the loan as secured or unsecured.
+
+    A null flag, or any id outside the ``loansecurity`` lookup, means the source
+    never classified the loan; the loader counts those so the gap stays visible.
+    """
+    try:
+        return int(value) in (SECURED_LOAN_SECURITY, UNSECURED_LOAN_SECURITY)
+    except (TypeError, ValueError):
+        return False
+
+
+def loan_security_from_source(value) -> str:
+    """Map the source security flag to the account's security choice.
+
+    ``1`` (the ``loansecurity`` id for Secured) becomes ``SECURED``; everything
+    else — a null flag, an unexpected id, or a missing column — becomes
+    ``UNSECURED``, which can only withhold Foreclosure, never grant it.
+    """
+    try:
+        if int(value) == SECURED_LOAN_SECURITY:
+            return "SECURED"
+    except (TypeError, ValueError):
+        pass
+    return UNKNOWN_LOAN_SECURITY
+
+
 def build_loan_defaults(master: dict, borrower) -> dict:
     """Map an iAccs loan master row to ``upsert_loan_account`` defaults."""
     release_date = master.get("release_date")
@@ -134,6 +168,10 @@ def build_loan_defaults(master: dict, borrower) -> dict:
         "loan_type": product[:50] or f"SLC-{LOAN_SLC_CODE}",
         "account_officer_id": "",
         "status": "PERFORMING",
+        # The source is the authority for security: the flag is written on every
+        # import, so an officer's manual change is overwritten by the next run.
+        # This is the one imported field that drives a decision (Foreclosure).
+        "loan_security": loan_security_from_source(master.get("security_type")),
         # Provenance only: the label the source reports, never read by any
         # derivation (status/classification/aging/NPL come from days past due).
         "source_status": (master.get("status_desc") or "").strip()[:50],

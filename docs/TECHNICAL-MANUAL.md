@@ -250,23 +250,46 @@ The production source of truth is the bank's iAccs MySQL (read-only).
 - **`loader.py`** — three per-branch queries: loan masters (`_MASTER_SQL`),
   `sldtl` aggregates (SLE codes 11/23/41, collection trunks), and `amortsched`
   schedules. Loans belong to SL class `SLC_CODE = 12`; approved statuses are
-  3/7. Per-loan `fetch_loan_schedule`/`fetch_loan_repayments` also exist for
-  single-key (CSV) use. Row failures are collected and reported; the command
-  exits non-zero when any row failed. Settled loans: the loader deliberately
-  omits the reference extractor's `HAVING SUM(...) <> 0`, so settled loans
-  keep `outstanding == 0` and `DPD == 0`.
+  3/7. The master query also joins `loansecurity` on `loan.LoanSecurityType` to
+  carry the source's secured/unsecured flag. Per-loan
+  `fetch_loan_schedule`/`fetch_loan_repayments` also exist for single-key (CSV)
+  use. Row failures are collected and reported; the command exits non-zero when
+  any row failed. Settled loans: the loader deliberately omits the reference
+  extractor's `HAVING SUM(...) <> 0`, so settled loans keep `outstanding == 0`
+  and `DPD == 0`.
 - **`mapper.py`** — canonical identity: `loan_id = "{BR:02d}-12-{SLT:02d}-{REF}-{CLIENT}"`
   (five parts; `parse_loan_id` reverses it), `borrower_id = str(client)`.
   `compute_schedule_dpd` implements the **aggregate-shortfall** rule: walk
   `amortsched` in due-date order, find the oldest installment whose cumulative
   scheduled principal due exceeds total principal repaid, DPD = cutoff minus
-  that due date, floored at 0.
+  that due date, floored at 0. `loan_security_from_source` maps
+  `LoanSecurityType` `1` to `SECURED` and everything else to `UNSECURED`.
 - **`dpd.py`** — `compute_dpd_for_loan(conn, loan_id, cutoff)` shared helper
   used by the CSV path.
 
 Writes go through `upsert_borrower` / `upsert_loan_account` /
 `upsert_exposure` with `source="IACCS"`, so classification, status, ECL, and
 ladders derive normally.
+
+**Loan security is a decision input, not provenance.** `loan.LoanSecurityType`
+(`loansecurity`: 1 Secured, 2 Unsecured) is written to `loan_security` on every
+import, and it **gates Foreclosure** — `strategy_service` refuses a Foreclosure
+recommendation and the litigation bulk raise skips a Foreclosure target unless
+the account is secured. This is the one imported field that drives a decision;
+the recorded `source_status` label still drives nothing. Consequences:
+
+- **The source wins.** An officer's manual change to `loan_security` (account
+  edit form, which carries a help text saying so) lasts only until the next
+  import. Django admin renders the field read-only, and the account detail page
+  annotates it as recorded from the core banking source.
+- **Unknown flags import as unsecured and are counted.** A null
+  `LoanSecurityType`, or an id outside the two-row lookup, becomes `UNSECURED`
+  (the safe direction: it can only withhold Foreclosure, never grant it) and the
+  command reports how many loans had no usable flag.
+- **Not derived from collateral fields.** `LoanCOLLAMT` is populated on ~4,600
+  unsecured loans and missing on ~100 secured ones, and `LoanCOLLTYPE` disagrees
+  with the flag on 126 loans, so neither is used as a proxy; collateral rows are
+  not imported by this path.
 
 **Dry run.** `--dry-run` walks every row through the same classification step
 as the write run (`loader._plan_record`: one existence probe per borrower,
@@ -461,7 +484,7 @@ and role changes are system-admin-only (see §6.1.1 for the admin escape hatch).
 
 | Command | Purpose | Key flags / contract |
 |---|---|---|
-| `import_from_iaccs` | single-hop iAccs refresh | `--cutoff` (required), `--branch`, `--dry-run`; iAccs source read-only, Remedial DB written unless `--dry-run`, which reports the same creates/updates without writing |
+| `import_from_iaccs` | single-hop iAccs refresh | `--cutoff` (required), `--branch`, `--dry-run`; iAccs source read-only, Remedial DB written unless `--dry-run`, which reports the same creates/updates without writing. Reports the count of loans with no usable source security flag (imported as unsecured) |
 | `import_borrowers`, `import_accounts`, `import_exposures` | CSV contract imports | two-phase; exposures need `--cutoff` + MYSQL56_* |
 | `seed_demo` | demo DB provisioning | `--seed`; refuses on organic data |
 | `load_dummy_data` / `load_dummy_exposure` / `load_dummy_delinquency` / `load_dummy_collection_activities` / `load_dummy_remedial_strategies` / `load_dummy_compromise` | ad-hoc dummy slices | dev-only; delinquency/exposure write directly (bypassing cascade) |

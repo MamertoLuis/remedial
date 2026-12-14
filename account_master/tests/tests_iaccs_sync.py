@@ -9,6 +9,8 @@ from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -16,6 +18,10 @@ from django.test import TestCase
 from account_master.models import Borrower, ECLProvisionHistory, Exposure, LoanAccount
 from account_master.services.iaccs import mapper
 from account_master.services.iaccs.loader import import_loans, sync_from_iaccs
+from account_master.services.litigation_service import raise_litigation_entries_bulk
+from account_master.services.strategy_service import create_strategy_recommendation
+
+User = get_user_model()
 
 CUTOFF = date(2025, 6, 30)
 
@@ -37,6 +43,7 @@ def _master(branch=1, slt=8, ref=1428, client=1289, **overrides):
         "principal_approved": Decimal("10000.00"),
         "interest_rate": Decimal("12.00"),
         "allowance": None,
+        "security_type": 2,
     }
     row.update(overrides)
     return row
@@ -363,6 +370,7 @@ class DryRunAndErrorTests(TestCase):
             "accounts_updated",
             "exposures_created",
             "exposures_updated",
+            "security_unknown",
             "loans",
         ):
             self.assertEqual(preview[key], written[key], key)
@@ -553,3 +561,130 @@ class SourceStatusProvenanceTests(TestCase):
         )
         account.refresh_from_db()
         self.assertEqual(account.source_status, "In Litgtn")
+
+
+class LoanSecurityTests(TestCase):
+    """Spec: loan security is carried from the source flag (iaccs-sync)."""
+
+    def _import(self, masters):
+        with patch_queries(masters=masters, aggregates=[_agg()], schedules={}):
+            return sync_from_iaccs(FakeConn(), None, CUTOFF)
+
+    def _account(self, loan_id="01-12-08-1428-1289"):
+        return LoanAccount.objects.get(loan_id=loan_id)
+
+    def _officer(self, username):
+        return User.objects.create_user(
+            username=username, password="pw", role=User.Role.ACCOUNT_OFFICER
+        )
+
+    def test_secured_flag_is_recorded_as_secured(self):
+        self._import([_master(security_type=1)])
+        self.assertEqual(self._account().loan_security, "SECURED")
+
+    def test_unsecured_flag_is_recorded_as_unsecured(self):
+        self._import([_master(security_type=2)])
+        self.assertEqual(self._account().loan_security, "UNSECURED")
+
+    def test_null_flag_imports_as_unsecured_and_is_reported(self):
+        summary = self._import([_master(security_type=None)])
+        self.assertEqual(self._account().loan_security, "UNSECURED")
+        self.assertEqual(summary["security_unknown"], 1)
+
+    def test_unexpected_flag_is_not_trusted_as_secured(self):
+        summary = self._import([_master(security_type=99)])
+        self.assertEqual(self._account().loan_security, "UNSECURED")
+        self.assertEqual(summary["security_unknown"], 1)
+
+    def test_unknown_security_count_is_the_same_in_preview_and_run(self):
+        masters = [
+            _master(security_type=None, ref=4001, client=9401),
+            _master(security_type=1, ref=4002, client=9402),
+        ]
+        aggregates = [_agg(ref=4001, client=9401), _agg(ref=4002, client=9402)]
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            preview = sync_from_iaccs(FakeConn(), None, CUTOFF, dry_run=True)
+        self.assertEqual(preview["security_unknown"], 1)
+        self.assertEqual(LoanAccount.objects.count(), 0)
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            written = sync_from_iaccs(FakeConn(), None, CUTOFF)
+        self.assertEqual(written["security_unknown"], preview["security_unknown"])
+
+    def test_reimport_restores_the_source_value_over_an_officer_edit(self):
+        self._import([_master(security_type=2)])
+        account = self._account()
+        account.loan_security = "SECURED"
+        account.save(update_fields=["loan_security"])
+
+        summary = self._import([_master(security_type=2)])
+
+        account.refresh_from_db()
+        self.assertEqual(account.loan_security, "UNSECURED")
+        self.assertEqual(summary["accounts_updated"], 1)
+        self.assertEqual(LoanAccount.objects.count(), 1)
+
+    def test_imported_secured_account_passes_the_foreclosure_gate(self):
+        self._import([_master(security_type=1)])
+        account = self._account()
+        officer = self._officer("sec-gate-officer")
+
+        with patch(
+            "account_master.services.strategy_service.ladder_terminal_closed",
+            return_value=True,
+        ):
+            strategy = create_strategy_recommendation(
+                account=account,
+                strategy_type="Foreclosure",
+                strategy_start_date=CUTOFF,
+                officer=officer,
+                assessment={"officer_rationale": "Secured loan, ladder exhausted."},
+            )
+
+        self.assertEqual(strategy.strategy_type, "Foreclosure")
+        self.assertEqual(account.remedial_strategies.count(), 1)
+
+    def test_imported_unsecured_account_is_refused_foreclosure(self):
+        self._import([_master(security_type=2)])
+        account = self._account()
+        officer = self._officer("sec-gate-officer-2")
+
+        with patch(
+            "account_master.services.strategy_service.ladder_terminal_closed",
+            return_value=True,
+        ):
+            with self.assertRaises(ValidationError) as cm:
+                create_strategy_recommendation(
+                    account=account,
+                    strategy_type="Foreclosure",
+                    strategy_start_date=CUTOFF,
+                    officer=officer,
+                    assessment={"officer_rationale": "Ladder exhausted."},
+                )
+
+        self.assertIn("Foreclosure requires a SECURED account", str(cm.exception))
+        self.assertEqual(account.remedial_strategies.count(), 0)
+
+    def test_bulk_raise_does_not_skip_a_secured_source_flagged_account(self):
+        masters = [
+            _master(status_desc="In Litgtn", security_type=1, ref=4101, client=9501),
+            _master(status_desc="In Litgtn", security_type=2, ref=4102, client=9502),
+        ]
+        aggregates = [_agg(ref=4101, client=9501), _agg(ref=4102, client=9502)]
+        with patch_queries(masters=masters, aggregates=aggregates, schedules={}):
+            sync_from_iaccs(FakeConn(), None, CUTOFF)
+
+        accounts = list(
+            LoanAccount.objects.filter(
+                loan_id__in=["01-12-08-4101-9501", "01-12-08-4102-9502"]
+            )
+        )
+        result = raise_litigation_entries_bulk(
+            accounts=accounts,
+            strategy_type="Foreclosure",
+            start_date=CUTOFF,
+            officer=self._officer("sec-bulk-officer"),
+        )
+
+        created = [entry.account.loan_id for entry in result["created"]]
+        self.assertIn("01-12-08-4101-9501", created)
+        self.assertEqual(result["skipped_security"], ["01-12-08-4102-9502"])

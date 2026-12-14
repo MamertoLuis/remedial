@@ -100,3 +100,11 @@ class Command(BaseCommand):
                 f"across {summary['loans']} loans."
             )
         )
+        unknown_security = summary.get("security_unknown", 0)
+        if unknown_security:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"{unknown_security} loan(s) carry no usable source security "
+                    "flag; imported as unsecured."
+                )
+            )

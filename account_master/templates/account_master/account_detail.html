@@ -38,7 +38,7 @@
             <div><dt>Interest Rate</dt><dd>{{ account.interest_rate }}%</dd></div>
             <div><dt>Booking Date</dt><dd>{{ account.booking_date|date:"M d, Y" }}</dd></div>
             <div><dt>Maturity Date</dt><dd>{{ account.maturity_date|date:"M d, Y" }}</dd></div>
-            <div><dt>Loan Security</dt><dd>{{ account.get_loan_security_display }}</dd></div>
+            <div><dt>Loan Security</dt><dd><span title="Recorded from the core banking source; the next iAccs import overwrites a manual change">{{ account.get_loan_security_display }}</span></dd></div>
             <div><dt>Account Officer</dt><dd>{{ account.account_officer_id|default:"—" }}</dd></div>
             <div><dt>Transaction Type</dt><dd>{{ account.get_transaction_type_display|default:"—" }}</dd></div>
             {% if account.source_status %}
