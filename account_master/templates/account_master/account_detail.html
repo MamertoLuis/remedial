@@ -44,6 +44,9 @@
             {% if account.source_status %}
             <div><dt>Source Status</dt><dd><span title="Reported by the core banking source; not the derived status">{{ account.source_status }}</span></dd></div>
             {% endif %}
+            {% if account.is_ropa %}
+            <div><dt>ROPA</dt><dd><span title="Real and Other Properties Acquired. The property is already acquired, so the account is closed and out of the collection system; its security and status are owned by the source.">Real and Other Properties Acquired — treated as closed and outside the collection system</span></dd></div>
+            {% endif %}
             <div><dt>Borrower</dt><dd><a href="{% url 'borrower_detail' account.borrower.borrower_id %}" class="app-link">{{ account.borrower.full_name }}</a></dd></div>
         </dl>
     </div>
@@ -207,7 +210,7 @@
 {% endblock %}
 
 {% block extra_js %}
-{% if core_data_edit_allowed %}
+{% if core_data_edit_allowed and not account.is_ropa %}
     {% capture as status_url %}{% url 'update_account_status' account.loan_id %}{% endcapture %}
     {% include 'partials/confirm_modal.html' with modal_id='status-modal' title='Change account status' message='This will advance the loan to the next status in the cycle.' form_action=status_url confirm_label='Change status' form_attrs="hx-post=\"{{ status_url }}\" hx-target=\"#account-status\" hx-swap=\"outerHTML\"" %}
 {% endif %}

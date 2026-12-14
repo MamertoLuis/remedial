@@ -5,7 +5,7 @@ with the updated status.
 {% endcomment %}
 <div id="account-status" class="flex items-center gap-2" hx-target="this" hx-swap="outerHTML">
     {% include 'partials/status_chip.html' with value=account.status label=account.get_status_display %}
-    {% if core_data_edit_allowed %}
+    {% if core_data_edit_allowed and not account.is_ropa %}
     <button type="button" class="app-btn app-btn-secondary app-btn-sm" data-modal-open="status-modal">Change status</button>
     {% endif %}
 </div>

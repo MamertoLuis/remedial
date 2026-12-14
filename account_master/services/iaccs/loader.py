@@ -404,7 +404,10 @@ def import_loans(
     # both modes keeps the dry-run report and the write run in lockstep.
     for record in records:
         label = _record_key(record)
-        if not mapper.security_is_known(record["master"].get("security_type")):
+        if not mapper.security_is_known(
+            record["master"].get("security_type"),
+            record["master"].get("loan_status"),
+        ):
             summary["security_unknown"] += 1
         try:
             (

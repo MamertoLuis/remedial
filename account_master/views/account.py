@@ -304,7 +304,9 @@ def update_account(request, loan_id):
 @system_admin_required
 def update_account_status(request, loan_id):
     account = get_object_or_404(LoanAccount, loan_id=loan_id)
-    if request.method == "POST":
+    # A ROPA account's closed status is owned by the source; a manual cycle
+    # would last only until the next import, so the action is a no-op.
+    if request.method == "POST" and not account.is_ropa:
         current_status = account.status
         status_choices = [choice[0] for choice in LoanAccount.LOAN_STATUS_CHOICES]
         try:

@@ -7,6 +7,7 @@ from account_master.models import (
     LoanAccount,
     Exposure,
 )
+from account_master.services.portfolio import exclude_ropa
 
 
 def loan_portfolio_breakdown(request):
@@ -161,7 +162,9 @@ def npl_portfolio_analysis(request):
     )
 
     npl_accounts = (
-        LoanAccount.objects.filter(delinquency_statuses__npl_flag=True)
+        exclude_ropa(
+            LoanAccount.objects.filter(delinquency_statuses__npl_flag=True)
+        )
         .exclude(exposures__principal_outstanding=Decimal("1"))
         .distinct()
         .prefetch_related("exposures", "remedial_strategies")
@@ -241,7 +244,9 @@ def top_20_npl_accounts(request):
     )
 
     top_npl_accounts = (
-        LoanAccount.objects.filter(delinquency_statuses__npl_flag=True)
+        exclude_ropa(
+            LoanAccount.objects.filter(delinquency_statuses__npl_flag=True)
+        )
         .exclude(exposures__principal_outstanding=Decimal("1"))
         .annotate(
             latest_principal_outstanding=Coalesce(latest_exposure_subquery, Decimal(0))

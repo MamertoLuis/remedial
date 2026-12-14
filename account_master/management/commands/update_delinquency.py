@@ -71,7 +71,9 @@ class Command(BaseCommand):
             outstanding_balance = (
                 latest_exposure.principal_outstanding if latest_exposure else None
             )
-            derived_status = derive_status(classification, outstanding_balance)
+            derived_status = derive_status(
+                classification, outstanding_balance, is_ropa=account.is_ropa
+            )
             if account.status != derived_status:
                 account.status = derived_status
                 account.save()

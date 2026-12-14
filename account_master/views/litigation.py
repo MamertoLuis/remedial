@@ -140,6 +140,7 @@ def source_litigation_queue(request, *args, **kwargs):
                 "security does not permit the target type": result[
                     "skipped_security"
                 ],
+                "designated ROPA by the source": result["skipped_ropa"],
                 "source does not report litigation": result["skipped_not_flagged"],
             }
             for reason, loan_ids in skipped.items():

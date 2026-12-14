@@ -87,6 +87,11 @@ def raise_litigation_entry(*, account, strategy_type, start_date, rationale, off
     second raise is declined while one is active. Returns the new entry.
     """
     _require_officer(officer)
+    if account.is_ropa:
+        raise LitigationEntryError(
+            "An account the source designates ROPA cannot take a litigation "
+            "entry: the property is already acquired."
+        )
     if strategy_type not in LITIGATION_STRATEGY_TYPES:
         raise LitigationEntryError(
             "A litigation entry must target Legal Action or Foreclosure."
@@ -235,8 +240,12 @@ def raise_litigation_entries_bulk(
 
     as_of = Exposure.objects.aggregate(latest=Max("as_of_date"))["latest"]
     created, skipped_active, skipped_security, skipped_not_flagged = [], [], [], []
+    skipped_ropa = []
 
     for account in accounts:
+        if account.is_ropa:
+            skipped_ropa.append(account.loan_id)
+            continue
         if account.source_status.strip().lower() not in NORMALIZED_SOURCE_LITIGATION_LABELS:
             skipped_not_flagged.append(account.loan_id)
             continue
@@ -266,4 +275,5 @@ def raise_litigation_entries_bulk(
         "skipped_active": skipped_active,
         "skipped_security": skipped_security,
         "skipped_not_flagged": skipped_not_flagged,
+        "skipped_ropa": skipped_ropa,
     }

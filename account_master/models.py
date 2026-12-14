@@ -5,6 +5,8 @@ from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import get_user_model
 from decimal import Decimal
 
+from .constants import ROPA_STATUS_CODE
+
 
 class AuditableModel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -202,9 +204,24 @@ class LoanAccount(AuditableModel):
         blank=True,
         help_text=_("Loan status label reported by the core banking source"),
     )
+    #: The loan status code the iAccs source reports (``cts_type.CTS_TypeCode``).
+    #: Decision-driving only for ROPA: code 18 marks the account as Real and
+    #: Other Properties Acquired, which forces SECURED security and a CLOSED
+    #: status. See specs/iaccs-sync/spec.md "ROPA designation is recorded from
+    #: the source status code".
+    source_status_code = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text=_("Loan status code reported by the core banking source"),
+    )
 
     def __str__(self):
         return str(self.loan_id)
+
+    @property
+    def is_ropa(self) -> bool:
+        """True when the source designates the loan ROPA (property acquired)."""
+        return self.source_status_code == ROPA_STATUS_CODE
 
     def get_absolute_url(self):
         from django.urls import reverse
@@ -1406,6 +1423,7 @@ class EscalationState(AuditableModel):
         ARRANGEMENT = "arrangement", _("Arrangement approved")
         TERMINAL = "terminal", _("Terminal stage")
         LITIGATION = "litigation", _("Litigation entry approved")
+        ROPA = "ropa", _("Designated ROPA by the source")
 
     escalation_id = models.AutoField(primary_key=True)
     account = models.ForeignKey(

@@ -56,13 +56,20 @@ def derive_classification(days_past_due: int) -> str:
     return "L"
 
 
-def derive_status(classification: str, outstanding_balance) -> str:
+def derive_status(
+    classification: str, outstanding_balance, *, is_ropa: bool = False
+) -> str:
     """Map a classification (and exposure sentinels) to LoanAccount.status.
 
     ``outstanding_balance`` is the latest principal outstanding, or ``None``
     when no exposure exists. Sentinel balances (written off / closed) take
-    precedence over the classification mapping.
+    precedence over the classification mapping. A ROPA-designated account is
+    closed regardless of its schedule, because the property is already
+    acquired; the override is re-derived on every snapshot, so it reverses
+    when the source no longer designates the loan ROPA.
     """
+    if is_ropa:
+        return "CLOSED"
     if outstanding_balance == WRITEOFF_PRINCIPAL:
         return "WRITEOFF"
     if outstanding_balance == CLOSED_PRINCIPAL:

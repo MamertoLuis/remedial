@@ -69,7 +69,9 @@ class Command(BaseCommand):
                 latest_exposure.principal_outstanding if latest_exposure else None
             )
             classification = latest.classification if latest else "C"
-            derived_status = derive_status(classification, outstanding)
+            derived_status = derive_status(
+                classification, outstanding, is_ropa=account.is_ropa
+            )
             if account.status != derived_status:
                 account.status = derived_status
                 account.save(update_fields=["status", "updated_at"])

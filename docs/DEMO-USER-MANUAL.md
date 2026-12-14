@@ -206,6 +206,19 @@ starts the remediation wheels turning.
   system reports (for example `In Litgtn`). It is context, not the derived
   status.
 
+**ROPA accounts (property acquired)**
+- When the core system reports a loan as ROPA (Real and Other Properties
+  Acquired), the account appears **CLOSED** even when its schedule still shows
+  a balance: the bank already holds the property, so the account is out of the
+  collection system.
+- It is left out of the past-due and NPL figures and reports, carries no
+  loan-loss provision, cannot take a new litigation entry, and its status
+  cannot be changed by hand — the source owns it.
+- The account page still shows `ROPA` under **Source Status**, plus a **ROPA**
+  line explaining that the account is treated as closed and outside the
+  collection system. A later import that drops the ROPA designation restores
+  the normal derived status and provisioning automatically.
+
 > Demo tip: `ACC006` already has an approved litigation entry from the
 > seeder — the Legal Action gate on that account reads as *satisfied*.
 

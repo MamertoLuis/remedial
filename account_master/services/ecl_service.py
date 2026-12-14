@@ -76,14 +76,32 @@ def update_ecl_provision(exposure, delinquency):
         ECLProvisionHistory: The created or updated ECL provision record
     """
 
-    # Calculate provision rate based on classification
-    provision_rate = _get_provision_rate_for_classification(
-        delinquency.classification, delinquency.days_past_due
-    )
+    if exposure.account.is_ropa:
+        # The property is already acquired, so the receivable is not a loan
+        # exposure to provision against. A zero-rate current row supersedes the
+        # previous provision while keeping it in history; when the source no
+        # longer designates the loan ROPA, the next snapshot restores the
+        # classification-based rate.
+        provision_rate = Decimal("0.00")
+        provision_amount = Decimal("0.00")
+        remarks = (
+            "No provision while the source designates the account ROPA "
+            "(Real and Other Properties Acquired)."
+        )
+    else:
+        # Calculate provision rate based on classification
+        provision_rate = _get_provision_rate_for_classification(
+            delinquency.classification, delinquency.days_past_due
+        )
 
-    # Calculate provision amount based on outstanding principal only
-    principal_outstanding = exposure.principal_outstanding
-    provision_amount = principal_outstanding * provision_rate
+        # Calculate provision amount based on outstanding principal only
+        principal_outstanding = exposure.principal_outstanding
+        provision_amount = principal_outstanding * provision_rate
+        remarks = (
+            "Auto-generated provision based on delinquency classification: "
+            f"{delinquency.classification} (calculated against principal "
+            "outstanding only)"
+        )
 
     # Deactivate any current provisions for this exposure
     ECLProvisionHistory.objects.filter(exposure=exposure, is_current=True).update(
@@ -99,7 +117,7 @@ def update_ecl_provision(exposure, delinquency):
         classification=delinquency.classification,
         days_past_due=delinquency.days_past_due,
         method="RULE_BASED",
-        remarks=f"Auto-generated provision based on delinquency classification: {delinquency.classification} (calculated against principal outstanding only)",
+        remarks=remarks,
     )
 
     return ecl_provision

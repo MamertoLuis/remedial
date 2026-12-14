@@ -84,6 +84,9 @@ def start_escalation(account, *, user=None):
     keeps the ladder closed") -- the account escalates through a direct
     strategy recommendation instead. Returns ``(state, created)``.
     """
+    if account.is_ropa:
+        return None, False
+
     open_state = get_open_state(account)
     if open_state is not None:
         return open_state, False
@@ -332,6 +335,10 @@ def sync_escalation_on_snapshot(account, derived_status, *, user=None):
     Idempotent fact-plane → ladder hook, called from the snapshot path in
     ``services/main.py`` after the loan account status is updated.
 
+    - A ROPA designation closes any open state with reason "ropa" and blocks
+      a new ladder; the property is already acquired, so the account is out
+      of the collection system. The guard is state-based, so a loan that
+      leaves ROPA escalates normally again.
     - Arrangement approved (active CompromiseAgreement or Restructuring
       strategy) closes any open state with reason "arrangement".
     - Performing (cured) status closes any open state with reason "cured".
@@ -342,6 +349,10 @@ def sync_escalation_on_snapshot(account, derived_status, *, user=None):
     Repeat snapshots are safe: they never duplicate open states or wrongly
     transition a closed ladder.
     """
+    if account.is_ropa:
+        close_escalation(account, EscalationState.CloseReason.ROPA, user=user)
+        return
+
     if _has_active_arrangement(account):
         close_escalation(account, EscalationState.CloseReason.ARRANGEMENT, user=user)
     elif derived_status == CURED_STATUS:

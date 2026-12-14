@@ -58,6 +58,7 @@ def upsert_loan_account(*, loan_id: str, defaults: dict) -> tuple[LoanAccount, b
     loan_security = defaults.get("loan_security", "UNSECURED")
     transaction_type = defaults.get("transaction_type")
     source_status = defaults.get("source_status")
+    source_status_code = defaults.get("source_status_code")
 
     payload = {
         "borrower": borrower,
@@ -75,6 +76,8 @@ def upsert_loan_account(*, loan_id: str, defaults: dict) -> tuple[LoanAccount, b
     # A CSV or manual write that omits it must not blank a recorded label.
     if source_status is not None:
         payload["source_status"] = source_status
+    if source_status_code is not None:
+        payload["source_status_code"] = source_status_code
 
     obj, created = LoanAccount.objects.update_or_create(
         loan_id=loan_id,
@@ -196,7 +199,9 @@ def _update_loan_account_status(account: LoanAccount, classification: str) -> st
         latest_exposure.principal_outstanding if latest_exposure else None
     )
 
-    new_status = derive_status(classification, outstanding_balance)
+    new_status = derive_status(
+        classification, outstanding_balance, is_ropa=account.is_ropa
+    )
 
     if account.status != new_status:
         account.status = new_status

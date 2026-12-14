@@ -20,6 +20,8 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional, Sequence, Tuple
 
+from account_master.constants import ROPA_STATUS_CODE
+
 # --------------------------------------------------------------------------- #
 # iAccs conventions (from the URBD mapping document)
 # --------------------------------------------------------------------------- #
@@ -125,25 +127,44 @@ def build_borrower_defaults(master: dict) -> dict:
     }
 
 
-def security_is_known(value) -> bool:
+def is_ropa_code(value) -> bool:
+    """True when the source loan-status code designates ROPA (property acquired).
+
+    The code is the stable classifier; the label text is operator-editable and
+    is never matched. See ``specs/iaccs-sync/spec.md``.
+    """
+    try:
+        return int(value) == ROPA_STATUS_CODE
+    except (TypeError, ValueError):
+        return False
+
+
+def security_is_known(value, status_code=None) -> bool:
     """True when the source classified the loan as secured or unsecured.
 
     A null flag, or any id outside the ``loansecurity`` lookup, means the source
     never classified the loan; the loader counts those so the gap stays visible.
+    A ROPA loan is always known: the designation itself forces secured.
     """
+    if is_ropa_code(status_code):
+        return True
     try:
         return int(value) in (SECURED_LOAN_SECURITY, UNSECURED_LOAN_SECURITY)
     except (TypeError, ValueError):
         return False
 
 
-def loan_security_from_source(value) -> str:
+def loan_security_from_source(value, status_code=None) -> str:
     """Map the source security flag to the account's security choice.
 
-    ``1`` (the ``loansecurity`` id for Secured) becomes ``SECURED``; everything
-    else — a null flag, an unexpected id, or a missing column — becomes
-    ``UNSECURED``, which can only withhold Foreclosure, never grant it.
+    A ROPA loan is ``SECURED`` regardless of the flag, because the bank already
+    holds the property. Otherwise ``1`` (the ``loansecurity`` id for Secured)
+    becomes ``SECURED``; everything else — a null flag, an unexpected id, or a
+    missing column — becomes ``UNSECURED``, which can only withhold Foreclosure,
+    never grant it.
     """
+    if is_ropa_code(status_code):
+        return "SECURED"
     try:
         if int(value) == SECURED_LOAN_SECURITY:
             return "SECURED"
@@ -171,10 +192,15 @@ def build_loan_defaults(master: dict, borrower) -> dict:
         # The source is the authority for security: the flag is written on every
         # import, so an officer's manual change is overwritten by the next run.
         # This is the one imported field that drives a decision (Foreclosure).
-        "loan_security": loan_security_from_source(master.get("security_type")),
+        "loan_security": loan_security_from_source(
+            master.get("security_type"), master.get("loan_status")
+        ),
         # Provenance only: the label the source reports, never read by any
         # derivation (status/classification/aging/NPL come from days past due).
         "source_status": (master.get("status_desc") or "").strip()[:50],
+        # The code is the stable classifier. ROPA (18) drives security and the
+        # derived closed status; every other code stays inert like the label.
+        "source_status_code": master.get("loan_status"),
     }
 
 

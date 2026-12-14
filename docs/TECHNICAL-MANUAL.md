@@ -76,7 +76,7 @@ custom user, so every row carries an audit trail.
 | `Exposure` | unique `(account, as_of_date)` | point-in-time snapshot: principal, interest, penalty, DPD, `source` provenance |
 | `DelinquencyStatus` | unique `(account, as_of_date)` | derived DPD/bucket/classification/NPL from Exposure; `source` provenance |
 | `ECLProvisionHistory` | FK exposure | `is_current` deactivated on rewrite; RULE_BASED/MANUAL method |
-| `EscalationState` | one open per account | PENDING/ACTIVE/PAUSED/CLOSED + stage + close reason (cured/arrangement/terminal) |
+| `EscalationState` | one open per account | PENDING/ACTIVE/PAUSED/CLOSED + stage + close reason (cured/arrangement/terminal/litigation/ropa) |
 | `RemedialStrategy` | FK account | ACTIVE/CANCELLED/COMPLETED/FAILED; save() cancels sibling actives + supersedes active compromise |
 | `StrategyAction` | FK strategy | SELECTED→PENDING_APPROVAL→APPROVED/REJECTED→EXECUTED/SKIPPED |
 | `StrategyApproval` | FK action | manager decision records |
@@ -187,14 +187,23 @@ hand, never imported from files.** The chain, all in
    → derive_aging_bucket  (Current, 1-30, ..., Over 360)
    → derive_classification (C: 0, SM: 1-90, SS: 91-180, D: 181-360, L: >360)
    → derive_status  (sentinels override classification!)
-        principal_outstanding == 1.00  → WRITEOFF
-        principal_outstanding == 0.00  → CLOSED
+        is_ropa (source status code 18)  → CLOSED
+        principal_outstanding == 1.00    → WRITEOFF
+        principal_outstanding == 0.00    → CLOSED
         SS/D/L → NPL   |   SM → PAST_DUE   |   otherwise PERFORMING
    → loan account status + ECL + escalation, via:
         _update_loan_account_status()   (latest exposure balance applies)
-        sync_escalation_on_snapshot()   (start ladder / close cured/arrangement)
+        sync_escalation_on_snapshot()   (start ladder / close cured/arrangement/ropa)
         DelinquencyStatus post_save → update_ecl_provision_for_account()
 ```
+
+**ROPA overrides the cascade.** A loan whose recorded `source_status_code` is
+`18` (`cts_type` ROPA) derives `CLOSED` regardless of its schedule, records
+`SECURED` regardless of `LoanSecurityType`, and provisions at a zero rate — the
+property is already acquired, so the receivable is not a loan exposure. The
+delinquency snapshot itself stays honest (its DPD and classification are still
+computed), and the override reverses on the next snapshot once the source moves
+the loan out of ROPA. See section 5.1 for the import rules.
 
 **ECL rates** (`ecl_service._get_provision_rate_for_classification`): Stage 1
 (C/SM) 1–5 %; Stage 2 (SS/D) 20–50 %; Stage 3 (L) 100 %, plus a small
@@ -290,6 +299,17 @@ the recorded `source_status` label still drives nothing. Consequences:
   unsecured loans and missing on ~100 secured ones, and `LoanCOLLTYPE` disagrees
   with the flag on 126 loans, so neither is used as a proxy; collateral rows are
   not imported by this path.
+
+**ROPA is recognised by the status code, not the label.** The importer records
+`loan.LoanSTATUS` on `LoanAccount.source_status_code` and treats code `18` as
+ROPA (Real and Other Properties Acquired). The label stays provenance and still
+drives nothing. While the code is `18`: the account records `SECURED` whatever
+the security flag says, it is not counted in the unknown-security warning, its
+derived status is `CLOSED`, its open ladder closes with reason `ropa` and cannot
+reopen, it is excluded from NPL/past-due metrics and the two NPL reports, it
+carries a zero-rate provision, and it cannot take a new litigation entry. A
+re-import that finds another code restores the schedule-derived status and the
+classification-based provision on that snapshot.
 
 **Dry run.** `--dry-run` walks every row through the same classification step
 as the write run (`loader._plan_record`: one existence probe per borrower,
@@ -476,7 +496,11 @@ and role changes are system-admin-only (see §6.1.1 for the admin escape hatch).
   dismiss with user attribution; cached queries.
 - `reporting/views.py` — five views: loan portfolio breakdown, past-due aging
   summary, NPL portfolio analysis, top-20 NPL accounts, loan officer
-  performance summary; `reports_index` lists them.
+  performance summary; `reports_index` lists them. The two snapshot-keyed NPL
+  reports apply the shared `services/portfolio.exclude_ropa` filter, so a ROPA
+  account with `npl_flag=True` never appears; the status-keyed reports exclude
+  it through its `CLOSED` status. The portfolio breakdown still totals every
+  account, so a ROPA balance appears in its `CLOSED` slice.
 
 ---
 
